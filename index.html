@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>小书虫 · Little Reader v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600&family=Noto+Sans+SC:wght@400;500&family=Lexend:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+/* ──────────────────────────────────────
+   BASE
+────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --zh:#FF6B6B;--en:#4ECDC4;--gold:#FFD166;--purple:#8B5CF6;
+  --bg:#FFF9F4;--surface:#FFFFFF;--text:#2D2D2D;--muted:#9A9A9A;--border:#F0EAE2;
+  --r-sm:10px;--r-md:16px;--r-lg:22px;
+  --shadow:0 4px 24px rgba(0,0,0,.08);
+  --fzh:'Ma Shan Zheng',cursive;
+  --fen:'Lexend',sans-serif;          /* 端正英文字体 */
+  --fbody:'Noto Sans SC','ZCOOL XiaoWei',sans-serif;
+}
+html,body{background:var(--bg);font-family:var(--fbody);color:var(--text);height:100vh;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{width:100%;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* ──────────────────────────────────────
+   TOPBAR
+────────────────────────────────────── */
+.topbar{display:flex;align-items:center;gap:8px;background:var(--surface);padding:8px 14px;
+  box-shadow:0 2px 12px rgba(0,0,0,.06);border-bottom:1px solid var(--border);flex-shrink:0;z-index:10}
+.logo-zh{font-family:var(--fzh);font-size:18px;color:var(--zh)}
+.logo-sep{font-size:14px;color:var(--border)}
+.logo-en{font-family:var(--fen);font-size:14px;font-weight:700;color:var(--en);letter-spacing:-.3px}
+.spacer{flex:1}
+.btn-icon{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);
+  background:var(--surface);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.btn-icon:hover{background:#F5F0EB}
+/* progress pills */
+.prog-pills{display:flex;gap:6px;align-items:center}
+.prog-pill{display:flex;align-items:center;gap:4px;background:#F5F5F5;border-radius:20px;padding:3px 10px;font-size:11px;font-family:var(--fen)}
+.prog-pill .dot{width:7px;height:7px;border-radius:50%}
+.prog-pill .track{width:60px;height:4px;background:#DDD;border-radius:2px;overflow:hidden}
+.prog-pill .fill{height:100%;border-radius:2px;transition:width .5s}
+.prog-pill.zh .dot,.prog-pill.zh .fill{background:var(--zh)}
+.prog-pill.en .dot,.prog-pill.en .fill{background:var(--en)}
+.prog-pill b{min-width:36px;text-align:right;font-weight:700}
+.prog-pill.zh b{color:var(--zh)}.prog-pill.en b{color:var(--en)}
+
+/* ──────────────────────────────────────
+   CONTENT AREA
+────────────────────────────────────── */
+.content-area{flex:1;overflow:hidden;position:relative}
+
+/* ──────────────────────────────────────
+   LIBRARY
+────────────────────────────────────── */
+.lib-scroll{height:100%;overflow-y:auto;padding:12px 14px}
+.lib-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.lib-header h2{font-size:20px;font-family:var(--fzh)}
+.lib-actions{display:flex;gap:6px;align-items:center}
+.filter-row{display:flex;border-radius:var(--r-sm);overflow:hidden;border:1.5px solid var(--border)}
+.filter-row button{padding:5px 12px;font-size:12px;border:none;background:var(--surface);cursor:pointer;font-weight:600;color:var(--muted);transition:all .2s}
+.filter-row button.on.zh{background:var(--zh);color:#fff}
+.filter-row button.on.en{background:var(--en);color:#fff}
+.filter-row button.on.all{background:var(--text);color:#fff}
+.btn-gen{padding:9px 16px;border-radius:20px;border:none;font-size:14px;cursor:pointer;
+  font-family:var(--fzh);color:#fff;transition:all .2s;white-space:nowrap}
+.btn-gen.zh{background:var(--zh);box-shadow:0 3px 12px rgba(255,107,107,.3)}
+.btn-gen.en{background:var(--en);box-shadow:0 3px 12px rgba(78,205,196,.3)}
+.btn-gen:hover{transform:translateY(-1px)}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.lib-card{cursor:pointer;border-radius:var(--r-md);overflow:hidden;border:2px solid var(--border);
+  transition:transform .2s,box-shadow .2s;background:var(--surface)}
+.lib-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,.1)}
+.lib-card-img{width:100%;aspect-ratio:4/3;object-fit:cover;background:linear-gradient(135deg,#E3F2FD,#FFF9C4);
+  display:flex;align-items:center;justify-content:center;font-size:46px;position:relative;overflow:hidden}
+.lib-card-img img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.lib-card-info{padding:8px 10px}
+.lib-card-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-card-title.zh{font-family:var(--fzh);font-size:14px}
+.lib-card-title.en{font-family:var(--fen);font-size:13px}
+.lib-card-meta{font-size:10px;color:var(--muted);margin-top:2px}
+.badge{display:inline-block;font-size:9px;padding:1px 5px;border-radius:6px;margin-left:3px;vertical-align:middle}
+.badge-zh{background:#FFE0E0;color:var(--zh)}
+.badge-en{background:#E0F7FA;color:var(--en)}
+.badge-new{background:#FFF9C4;color:#F57F17}
+
+/* ──────────────────────────────────────
+   GENERATOR
+────────────────────────────────────── */
+.panel-scroll{height:100%;overflow-y:auto;padding:14px}
+.gen-section{background:var(--surface);border-radius:var(--r-md);padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.gen-section h3{font-size:15px;font-weight:700;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--border)}
+.gen-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap}
+.gen-row label{font-size:12px;font-weight:600;min-width:58px;color:var(--muted);padding-top:9px}
+.gen-row input,.gen-row select,.gen-row textarea{
+  padding:8px 10px;border-radius:var(--r-sm);border:1.5px solid var(--border);
+  font-size:13px;flex:1;min-width:120px;font-family:var(--fbody);outline:none;
+  background:#FFFDF9;transition:border .2s}
+.gen-row input:focus,.gen-row select:focus,.gen-row textarea:focus{border-color:var(--zh)}
+.gen-row textarea{min-height:70px;resize:vertical;line-height:1.6}
+.theme-chips{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+.theme-chip{padding:5px 10px;border-radius:20px;border:1.5px solid var(--border);
+  font-size:12px;cursor:pointer;transition:all .2s;background:var(--surface);white-space:nowrap}
+.theme-chip.sel{color:#fff;border-color:transparent}
+.theme-chip.sel.zh{background:var(--zh)}.theme-chip.sel.en{background:var(--en)}
+.custom-theme-toggle{font-size:12px;color:var(--purple);cursor:pointer;text-decoration:underline;padding-top:9px;flex-shrink:0}
+.custom-theme-box{display:none;flex:1;min-width:200px}
+.custom-theme-box.on{display:block}
+.gen-lang-tabs{display:flex;gap:6px;margin-bottom:10px}
+.gen-ltab{flex:1;padding:7px;border-radius:var(--r-sm);text-align:center;cursor:pointer;
+  border:1.5px solid var(--border);font-size:13px;transition:all .2s;background:#FFFDF9;color:var(--muted)}
+.gen-ltab.on.zh{background:var(--zh);color:#fff;border-color:var(--zh);font-family:var(--fzh);font-size:15px}
+.gen-ltab.on.en{background:var(--en);color:#fff;border-color:var(--en);font-family:var(--fen);font-weight:700}
+
+/* ──────────────────────────────────────
+   READER
+────────────────────────────────────── */
+.reader-wrap{height:100%;display:flex;flex-direction:column;background:var(--surface)}
+.rdr-topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;
+  border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.rdr-title{font-size:16px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rdr-title.zh{font-family:var(--fzh);color:var(--zh)}
+.rdr-title.en{font-family:var(--fen);font-weight:700;color:var(--en)}
+.rdr-pg-ind{font-size:12px;color:var(--muted);background:#F5F0EB;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.page-frame{flex:1;display:grid;grid-template-columns:55% 45%;overflow:hidden;min-height:0}
+@media(max-width:600px){.page-frame{grid-template-columns:1fr;grid-template-rows:1fr auto}}
+.page-illus{position:relative;background:#F5F0EB;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.page-illus img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.illus-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.illus-spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.regen-btn{position:absolute;bottom:8px;right:8px;background:rgba(255,255,255,.85);border:none;
+  border-radius:20px;padding:4px 10px;font-size:11px;cursor:pointer;backdrop-filter:blur(4px);color:var(--purple)}
+
+/* Page right */
+.page-right{display:flex;flex-direction:column;padding:18px;overflow:hidden;background:linear-gradient(160deg,#FFFDF9,#FFF8F0)}
+.story-wrap{flex:1;display:flex;align-items:center;overflow:auto}
+
+/* ZH text with pinyin */
+.story-zh{font-family:var(--fzh);font-size:26px;line-height:3.2;letter-spacing:2px}
+.char-block{display:inline-flex;flex-direction:column;align-items:center;cursor:pointer;
+  border-radius:7px;padding:1px 4px;transition:all .15s;vertical-align:bottom}
+.char-block:hover{background:#FFE8D6;transform:scale(1.1)}
+.char-block.talk{background:var(--zh);animation:pop .35s ease}
+@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.py{font-size:10px;color:var(--zh);font-style:italic;line-height:1.2;min-height:13px;font-family:'Noto Serif SC',serif;letter-spacing:0}
+.hz{font-size:28px;line-height:1}
+.epunct{color:var(--muted);display:inline-block;vertical-align:bottom;font-size:22px}
+
+/* EN text — Lexend font, clear */
+.story-en{font-family:var(--fen);font-size:20px;line-height:1.85;color:var(--text);font-weight:400}
+@media(min-width:768px){.story-en{font-size:22px}}
+.eword{display:inline;cursor:pointer;border-radius:4px;padding:1px 3px;transition:all .15s}
+.eword:hover{background:#D8F8F6;color:var(--en);border-radius:4px}
+.eword.talk{background:var(--en);color:#fff;animation:pop .35s ease}
+.epunct-en{font-family:var(--fen);color:var(--muted)}
+
+.page-cap{font-size:11px;color:var(--muted);margin-top:8px;text-align:center}
+.pg-dots-inline{display:flex;gap:5px;justify-content:center;margin-top:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#DDD;cursor:pointer;transition:background .3s}
+.dot.on.zh{background:var(--zh)}.dot.on.en{background:var(--en)}
+
+/* Reader controls */
+.rdr-ctrl{display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:#FFFAF6;border-top:1px solid var(--border);flex-shrink:0}
+@media(min-width:768px){.rdr-ctrl{padding:12px 20px;gap:12px}}
+.btn-nav{padding:8px 16px;border-radius:20px;border:1.5px solid var(--border);
+  background:var(--surface);font-size:13px;cursor:pointer;color:var(--muted);font-family:var(--fbody);transition:all .2s}
+.btn-nav:hover{background:#F5F0EB}
+.btn-nav:disabled{opacity:.3;cursor:default}
+.btn-read{border:none;border-radius:24px;padding:10px 22px;font-size:15px;cursor:pointer;
+  color:#fff;font-family:var(--fbody);transition:all .2s;flex:1;max-width:160px;
+  box-shadow:0 3px 12px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-read.zh{background:var(--zh)}.btn-read.en{background:var(--en)}
+.btn-read:hover{transform:scale(1.03)}
+.btn-read.playing{animation:pulse-btn 1s infinite}
+@keyframes pulse-btn{0%,100%{opacity:1}50%{opacity:.7}}
+.btn-read-after{border:none;border-radius:20px;padding:7px 14px;font-size:12px;cursor:pointer;
+  color:#fff;background:var(--purple);font-family:var(--fbody);white-space:nowrap;transition:all .2s}
+.btn-read-after:hover{background:#7C3AED}
+
+/* ──────────────────────────────────────
+   WORD POPUP
+────────────────────────────────────── */
+.wpopup{display:none;position:fixed;z-index:400;background:var(--surface);border-radius:var(--r-lg);
+  padding:16px 20px;box-shadow:0 12px 48px rgba(0,0,0,.18);border:1px solid var(--border);
+  min-width:200px;max-width:300px;text-align:center}
+.wpopup .bigchar{font-size:52px;line-height:1.1;margin-bottom:4px}
+.wpopup .bigchar.zh{font-family:var(--fzh)}
+.wpopup .bigchar.en{font-family:var(--fen);font-weight:700;font-size:36px;letter-spacing:-.5px}
+.wpopup .pylabel{font-size:16px;font-style:italic;margin-bottom:4px}
+.wpopup .pylabel.zh{color:var(--zh)}.wpopup .pylabel.en{color:var(--en);font-family:var(--fen)}
+.wpopup .meaning{font-size:12px;color:var(--muted);line-height:1.6;margin-top:4px;max-width:240px}
+.wpopup .cn-trans{font-size:14px;color:var(--zh);margin-top:4px;font-family:var(--fzh)}
+.wpopup .groups{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:8px}
+.wpopup .groups span{background:#FFF5F5;border:1px solid #FFE0E0;border-radius:8px;padding:3px 9px;
+  font-size:12px;cursor:pointer;color:var(--zh);transition:all .2s}
+.wpopup .groups span:hover{background:var(--zh);color:#fff}
+.wpopup .wp-close{position:absolute;top:6px;right:10px;border:none;background:none;cursor:pointer;font-size:14px;color:var(--muted)}
+.wpopup .wp-actions{display:flex;gap:6px;margin-top:8px;justify-content:center}
+.wp-btn{padding:5px 12px;border-radius:20px;border:none;font-size:11px;cursor:pointer;transition:all .2s}
+.wp-btn.play{background:var(--en);color:#fff}.wp-btn.zh-play{background:var(--zh);color:#fff}
+
+/* ──────────────────────────────────────
+   TOC
+────────────────────────────────────── */
+.toc-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50}
+.toc-backdrop.open{display:block}
+.toc-panel{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--surface);
+  z-index:51;padding:20px;box-shadow:4px 0 20px rgba(0,0,0,.1);transform:translateX(-100%);transition:transform .3s}
+.toc-panel.open{transform:translateX(0)}
+.toc-item{padding:8px 12px;border-radius:var(--r-sm);font-size:13px;cursor:pointer;margin-bottom:4px;transition:all .2s}
+.toc-item:hover{background:#F5F0EB}
+.toc-item.cur.zh{background:var(--zh);color:#fff}
+.toc-item.cur.en{background:var(--en);color:#fff}
+
+/* ──────────────────────────────────────
+   CONFIG
+────────────────────────────────────── */
+.cfg-section{margin-bottom:14px;background:var(--surface);border-radius:var(--r-md);padding:14px;box-shadow:var(--shadow)}
+.cfg-section h3{font-size:14px;font-weight:700;margin-bottom:10px;padding-bottom:5px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:6px}
+.cfg-row{display:flex;gap:8px;align-items:center;margin-bottom:7px;flex-wrap:wrap}
+.cfg-row label{font-size:12px;font-weight:600;min-width:72px;color:var(--muted)}
+.cfg-row input,.cfg-row select{padding:7px 10px;border-radius:var(--r-sm);border:1.5px solid var(--border);font-size:13px;flex:1;min-width:100px;font-family:var(--fbody);outline:none;background:#FFFDF9}
+.cfg-row input:focus,.cfg-row select:focus{border-color:var(--purple)}
+.cfg-hint{font-size:10px;color:var(--muted);line-height:1.5;margin-top:3px;padding-left:80px}
+.cfg-voice-test{padding:5px 12px;border-radius:20px;border:none;background:var(--purple);color:#fff;font-size:11px;cursor:pointer;transition:all .2s}
+.cfg-voice-test:hover{background:#7C3AED}
+
+/* ──────────────────────────────────────
+   LOADER
+────────────────────────────────────── */
+.ld-panel{position:fixed;inset:0;background:rgba(255,255,255,.96);z-index:200;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.ld-spinner{width:48px;height:48px;border:4px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .6s linear infinite}
+.ld-steps{display:flex;flex-direction:column;gap:6px;text-align:left;min-width:280px}
+.ld-step{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:5px 8px;border-radius:8px}
+.ld-step.active{background:#FFF9C4;color:var(--text);font-weight:600}
+.ld-step.done{color:#2E9E6B}
+.ld-bar-wrap{width:220px;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.ld-bar-fill{height:100%;background:linear-gradient(90deg,var(--zh),var(--gold));border-radius:3px;transition:width .4s;width:5%}
+.ld-txt{font-size:13px;color:var(--muted)}
+
+/* Toast */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#2D2D2D;
+  color:#FFF;border-radius:12px;padding:10px 20px;font-size:13px;z-index:999;max-width:340px;text-align:center}
+</style>
+<script src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
+</head>
+<body>
+<div id="app">
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <span class="logo-zh">小书虫</span><span class="logo-sep">·</span><span class="logo-en">Little Reader</span>
+  <div class="spacer"></div>
+  <div class="prog-pills">
+    <div class="prog-pill zh">
+      <div class="dot"></div>
+      <span>中文</span>
+      <div class="track"><div class="fill" id="fillZh" style="width:1.6%"></div></div>
+      <b id="numZh">80/5000</b>
+    </div>
+    <div class="prog-pill en">
+      <div class="dot"></div>
+      <span>EN</span>
+      <div class="track"><div class="fill" id="fillEn" style="width:.8%"></div></div>
+      <b id="numEn">42/5000</b>
+    </div>
+  </div>
+  <button class="btn-icon" onclick="showView('library')" title="书架">📚</button>
+  <button class="btn-icon" onclick="showView('generator')" title="创作">✨</button>
+  <button class="btn-icon" onclick="showView('config')" title="设置">⚙️</button>
+</div>
+
+<!-- ══ CONTENT ══ -->
+<div class="content-area" id="contentArea">
+
+  <!-- Library -->
+  <div id="vLib" class="lib-scroll" style="display:block">
+    <div class="lib-header">
+      <h2>📚 我的绘本馆</h2>
+      <div class="lib-actions">
+        <div class="filter-row" id="libFilter">
+          <button class="on all" onclick="setLibFilter('all')">全部</button>
+          <button onclick="setLibFilter('zh')">中文</button>
+          <button onclick="setLibFilter('en')">English</button>
+        </div>
+        <button class="btn-gen zh" onclick="showView('generator')">✨ 创作新故事</button>
+      </div>
+    </div>
+    <div class="lib-grid" id="libGrid"></div>
+  </div>
+
+  <!-- Generator -->
+  <div id="vGen" class="panel-scroll" style="display:none">
+    <div class="gen-section">
+      <h3>✨ 创作新绘本故事</h3>
+      <!-- Lang tabs -->
+      <div class="gen-lang-tabs">
+        <button class="gen-ltab zh on" id="gltZh" onclick="setGenLang('zh')">🇨🇳 中文绘本</button>
+        <button class="gen-ltab en" id="gltEn" onclick="setGenLang('en')">🇺🇸 English Story</button>
+      </div>
+      <!-- Theme groups -->
+      <div class="gen-row" id="themeRow" style="align-items:flex-start">
+        <label id="lbl-theme" style="padding-top:6px">主题</label>
+        <div>
+          <div id="themeGroups" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+            <span class="custom-theme-toggle" onclick="toggleCustomTheme()">✏️ 自定义主题/内容</span>
+          </div>
+          <div class="custom-theme-box" id="customThemeBox">
+            <textarea id="customThemeText" placeholder="输入你想要的故事主题或者故事内容...
+例如：小明去动物园看熊猫，途中遇到了下雨..." style="margin-top:6px;width:100%"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="gen-row">
+        <label id="lbl-hero">主角</label>
+        <input type="text" id="genHero" placeholder="例如：小兔子" value="小桃桃">
+      </div>
+      <div class="gen-row">
+        <label id="lbl-pages">页数</label>
+        <select id="genPages">
+          <option value="4">4页（短）</option>
+          <option value="6" selected>6页（中）</option>
+          <option value="8">8页（长）</option>
+          <option value="12">12页（很长）</option>
+        </select>
+      </div>
+      <div class="gen-row">
+        <label id="lbl-extra">要求</label>
+        <input type="text" id="genExtra" placeholder="例如：要有科普知识；主角要很勇敢...">
+      </div>
+      <button class="btn-gen zh" id="btnGen" style="width:100%;padding:12px;font-size:16px;margin-top:4px" onclick="genStory()">🎨 生成故事</button>
+    </div>
+  </div>
+
+  <!-- Reader -->
+  <div id="vRdr" style="display:none;height:100%">
+    <div class="reader-wrap" id="readerWrap">
+      <div class="rdr-topbar">
+        <span class="rdr-title zh" id="rdrTitle">故事标题</span>
+        <span class="rdr-pg-ind" id="pgInd">1/6</span>
+        <button class="btn-icon" onclick="toggleToc()" title="目录">📑</button>
+        <button class="btn-icon" onclick="showView('library')" title="返回">✕</button>
+      </div>
+      <div class="page-frame" id="pageFrame">
+        <div class="page-illus" id="pageIllus"></div>
+        <div class="page-right" id="pageRight"></div>
+      </div>
+      <div class="rdr-ctrl">
+        <button class="btn-nav" id="bPrev" onclick="changePg(-1)">◀ 上页</button>
+        <button class="btn-read zh" id="btnRead" onclick="readAll()">🔊 <span id="readLabel">朗读</span></button>
+        <button class="btn-read-after" id="btnReadTrans" onclick="readWithTrans()" style="display:none" title="朗读原文+中文翻译">🔊+译</button>
+        <button class="btn-nav" id="bNext" onclick="changePg(1)">下页 ▶</button>
+      </div>
+    </div>
+    <div class="toc-backdrop" id="tocBackdrop" onclick="toggleToc()"></div>
+    <div class="toc-panel" id="tocPanel">
+      <h3 style="margin-bottom:12px;font-size:17px;font-family:var(--fzh)">📑 目录</h3>
+      <div id="tocList"></div>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div id="vCfg" class="panel-scroll" style="display:none">
+    <h2 style="font-size:19px;margin-bottom:12px;font-family:var(--fzh)">⚙️ 设置</h2>
+
+    <div class="cfg-section">
+      <h3>📖 DeepSeek · 故事生成</h3>
+      <div class="cfg-row"><label>API Key</label><input type="password" id="cfgDsKey" placeholder="sk-..."><button style="padding:5px 8px;border:none;background:none;cursor:pointer" onclick="toggleVis('cfgDsKey')">👁</button></div>
+      <div class="cfg-row"><label>模型</label>
+        <select id="cfgDsModel">
+          <option value="deepseek-chat">deepseek-chat（推荐）</option>
+          <option value="deepseek-v4-pro">deepseek-v4-pro</option>
+          <option value="deepseek-reasoner">deepseek-reasoner</option>
+        </select>
+      </div>
+      <div class="cfg-row"><label>API地址</label><input type="text" id="cfgDsBase" placeholder="https://api.deepseek.com"></div>
+      <div class="cfg-hint">在 platform.deepseek.com 获取Key，成本极低，中英文故事生成效果佳</div>
+    </div>
+
+    <div class="cfg-section">
+      <h3>🎙️ 语音合成</h3>
+      <div style="background:#FFF9F0;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:11px;color:var(--muted);line-height:1.8">
+        🇨🇳 <b>中文</b>：Azure XiaoxiaoNeural（优先） → Edge TTS（备用·免费） → 浏览器<br>
+        🇺🇸 <b>英文</b>：ElevenLabs（直接，音质最自然）
+      </div>
+      <div style="background:#E8F5FF;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:11px;color:#1A56DB;font-weight:600">
+        ☁️ Azure 语音服务（XiaoxiaoNeural · 优先使用 · Key为空则走免费Edge TTS）
+      </div>
+      <div class="cfg-row" style="margin-top:6px">
+        <label>Speech Key</label>
+        <input type="password" id="cfgAzureKey" value="BxeZToBU7gjbgJMJ873vsEQdZNHVdRicy1KIV0ur8jbknngRr6HJJQQJ99CEAC3pKaRXJ3w3AAAYACOGn40w">
+        <button style="padding:5px 8px;border:none;background:none;cursor:pointer" onclick="toggleVis('cfgAzureKey')">👁</button>
+      </div>
+      <div class="cfg-row">
+        <label>区域</label>
+        <select id="cfgAzureRegion">
+          <option value="eastasia">eastasia（东亚·推荐）</option>
+          <option value="southeastasia">southeastasia（东南亚）</option>
+          <option value="eastus">eastus（美国东部）</option>
+          <option value="westeurope">westeurope（西欧）</option>
+          <option value="japaneast">japaneast（日本东部）</option>
+        </select>
+        <button class="cfg-voice-test" onclick="testAzureVoice()">🎤 试听</button>
+      </div>
+      <div class="cfg-hint">在 portal.azure.com 创建语音服务，复制 Key1。免费500万字符/月。留空则自动走免费 Edge TTS（同款 XiaoxiaoNeural 音色）。</div>
+      <div class="cfg-row">
+        <label>语速</label>
+        <input type="range" id="cfgRate" min="-30" max="30" step="5" value="0" oninput="document.getElementById('rateVal').textContent=this.value+'%'" style="flex:2">
+        <span id="rateVal" style="font-size:12px;min-width:30px">0%</span>
+        <span style="font-size:10px;color:var(--muted)">(-30慢~+30快)</span>
+      </div>
+      <div class="cfg-row">
+        <label>音量</label>
+        <input type="range" id="cfgVolume" min="50" max="200" step="10" value="100" oninput="document.getElementById('volVal').textContent=this.value+'%'" style="flex:2">
+        <span id="volVal" style="font-size:12px;min-width:30px">100%</span>
+      </div>
+      <div class="cfg-row">
+        <label>英文后读中文</label>
+        <label style="min-width:auto;display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="cfgAutoTrans" style="width:16px;height:16px">
+          <span style="font-size:12px">朗读英文后自动读中文翻译</span>
+        </label>
+      </div>
+      <div style="background:#FFF0F9;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:11px;color:#9D174D;font-weight:600">
+        🎤 ElevenLabs（英文首选，音质最自然）
+      </div>
+      <div class="cfg-row" style="margin-top:6px">
+        <label>API Key</label>
+        <input type="password" id="cfgElevenKey" placeholder="留空则跳过，使用浏览器TTS备用">
+        <button style="padding:5px 8px;border:none;background:none;cursor:pointer" onclick="toggleVis('cfgElevenKey')">👁</button>
+      </div>
+      <div class="cfg-row">
+        <label>声音</label>
+        <select id="cfgElevenVoice">
+          <option value="XrExE9yKIg1WjnnlVkGX">Matilda（温暖女声·推荐）</option>
+          <option value="EXAVITQu4vr4xnSDxMaL">Bella（柔和女声）</option>
+          <option value="ThT5KcBeYPX3keUQqHPh">Dorothy（英式女声）</option>
+          <option value="pNInz6obpgDQGcFmaJgB">Adam（自然男声）</option>
+          <option value="TxGEqnHWrfWFTfGW9XjX">Josh（活力男声）</option>
+          <option value="jBpfuIE2acCO8z3wKNLl">Gigi（活泼女声）</option>
+        </select>
+        <button class="cfg-voice-test" onclick="testElevenVoice()">试听</button>
+      </div>
+      <div class="cfg-hint">elevenlabs.io 免费1万字符/月，付费$5/月10万字符。模型：eleven_turbo_v2</div>
+    </div>
+
+    <div class="cfg-section">
+      <h3>🫘 豆包 Seedream · 图片生成</h3>
+      <div class="cfg-row"><label>API Key</label><input type="password" id="cfgDoubaoKey" placeholder="ark-..."><button style="padding:5px 8px;border:none;background:none;cursor:pointer" onclick="toggleVis('cfgDoubaoKey')">👁</button></div>
+      <div class="cfg-row">
+        <label>模型</label>
+        <select id="cfgDoubaoModel">
+          <option value="doubao-seedream-5-0-260128">Seedream 5.0（最新·推荐）</option>
+          <option value="doubao-seedream-4-5-251128">Seedream 4.5（4K超高清）</option>
+          <option value="doubao-seedream-4-0-250428">Seedream 4.0</option>
+        </select>
+      </div>
+      <div class="cfg-hint">在 console.volcengine.com/ark 获取Key。质量最好，约0.25元/张</div>
+    </div>
+
+    <div class="cfg-section">
+      <h3>🖼️ SiliconFlow · 图片生成</h3>
+      <div class="cfg-row"><label>API Key</label><input type="password" id="cfgImgKey" placeholder="sk-..."><button style="padding:5px 8px;border:none;background:none;cursor:pointer" onclick="toggleVis('cfgImgKey')">👁</button></div>
+      <div class="cfg-row">
+        <label>画风</label>
+        <select id="cfgImgStyle">
+          <option value="watercolor">🎨 温馨水彩（推荐·柔和梦幻）</option>
+          <option value="ghibli">🌿 吉卜力风格（宫崎骏·自然温暖）</option>
+          <option value="crayon">✏️ 彩铅手绘（童趣质感）</option>
+          <option value="flat">🌈 扁平卡通（简洁明快）</option>
+          <option value="chinese">🏮 中国水墨风（传统韵味）</option>
+          <option value="nordic">❄️ 北欧简约（干净清新）</option>
+          <option value="oil">🖌️ 油画质感（浓郁艺术）</option>
+          <option value="collage">🧵 布艺拼贴（温暖手工感）</option>
+        </select>
+      </div>
+      <div class="cfg-row">
+        <label>模型</label>
+        <select id="cfgImgModel">
+          <option value="Tongyi-MAI/Z-Image-Turbo">Tongyi-MAI/Z-Image-Turbo（推荐）</option>
+          <option value="black-forest-labs/FLUX.1-schnell">FLUX.1-schnell（快速）</option>
+          <option value="black-forest-labs/FLUX.1-dev">FLUX.1-dev（高质量）</option>
+          <option value="stabilityai/stable-diffusion-xl-base-1.0">SDXL Base</option>
+        </select>
+      </div>
+      <div class="cfg-row">
+        <label>尺寸</label>
+        <select id="cfgImgSize">
+          <option value="768x576">768×576（推荐）</option>
+          <option value="1024x768">1024×768（高清）</option>
+          <option value="512x512">512×512（快速）</option>
+        </select>
+      </div>
+      <div class="cfg-hint">在 cloud.siliconflow.cn 获取Key。切换画风后点击🔄换图查看效果</div>
+    </div>
+
+    <div class="cfg-section">
+      <h3>🎨 显示设置</h3>
+      <div class="cfg-row">
+        <label>拼音显示</label>
+        <select id="cfgPinyin">
+          <option value="all">全部显示</option>
+          <option value="hover">悬停显示</option>
+          <option value="none">不显示</option>
+        </select>
+      </div>
+      <div class="cfg-row">
+        <label>字体大小</label>
+        <select id="cfgFontSize">
+          <option value="24">中等（24px）</option>
+          <option value="28" selected>大（28px）</option>
+          <option value="32">特大（32px）</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-gen zh" style="width:100%;padding:12px;font-size:15px;margin-bottom:8px" onclick="saveCfg()">💾 保存设置</button>
+  </div>
+</div><!-- /content-area -->
+
+<!-- Word Popup -->
+<div class="wpopup" id="wPopup">
+  <button class="wp-close" onclick="document.getElementById('wPopup').style.display='none'">✕</button>
+  <div class="bigchar" id="wpChar"></div>
+  <div class="pylabel" id="wpPy"></div>
+  <div class="meaning" id="wpMean"></div>
+  <div class="cn-trans" id="wpTrans" style="display:none"></div>
+  <div class="groups" id="wpGroups"></div>
+  <div class="wp-actions" id="wpActions"></div>
+</div>
+
+<!-- Loader -->
+<div class="ld-panel" id="ldPanel">
+  <div class="ld-spinner"></div>
+  <div class="ld-steps" id="ldSteps"></div>
+  <div class="ld-bar-wrap"><div class="ld-bar-fill" id="ldFill"></div></div>
+  <div class="ld-txt" id="ldTxt"></div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// 0. DICTIONARIES
+// ═══════════════════════════════════════════════════════════
+// ZH_DICT: [char] → [pinyin_numeric, meaning_en, meaning_zh, cn_translation]
+const ZH_DICT = (function(){
+var d=[
+["一","yi1","one","一（数字）"],["二","er4","two","二（数字）"],["三","san1","three","三（数字）"],
+["四","si4","four","四（数字）"],["五","wu3","five","五（数字）"],["六","liu4","six","六（数字）"],
+["七","qi1","seven","七（数字）"],["八","ba1","eight","八（数字）"],["九","jiu3","nine","九（数字）"],
+["十","shi2","ten","十（数字）"],["百","bai3","hundred","一百"],["千","qian1","thousand","一千"],
+["从","cong2","from","从...起"],["前","qian2","before/front","前面"],["座","zuo4","seat/measure word","一座山"],
+["绿","lv4","green","绿色"],["色","se4","color","颜色"],["森","sen1","forest","森林"],
+["林","lin2","woods","树林"],["里","li3","inside","里面"],["住","zhu4","live","居住"],
+["着","zhe5","particle","-着（进行时）"],["只","zhi1","measure word","一只猫"],["兔","tu4","rabbit","兔子"],
+["子","zi5","child/suffix","孩子"],["每","mei3","every","每天"],["都","dou1","all","都是"],
+["很","hen3","very","很好"],["快","kuai4","fast","快乐"],["乐","le4","happy","快乐"],
+["朵","duo3","measure word","一朵花"],["发","fa1","emit","出发"],["现","xian4","appear","发现"],
+["带","dai4","bring","带来"],["回","hui2","return","回家"],["送","song4","give","送给"],
+["给","gei3","give to","给你"],["妈","ma1","mom","妈妈"],["爸","ba4","dad","爸爸"],
+["开","kai1","open","打开"],["心","xin1","heart","心里"],["把","ba3","handle/marker","把它"],
+["地","de5","adverb marker","快乐地"],["的","de5","possessive","我的"],["了","le5","past marker","吃了"],
+["小","xiao3","small","小的"],["大","da4","big","大的"],["我","wo3","I/me","我是"],
+["你","ni3","you","你好"],["他","ta1","he/him","他去"],["她","ta1","she/her","她来"],
+["好","hao3","good","好的"],["来","lai2","come","来这里"],["去","qu4","go","去哪里"],
+["看","kan4","see/look","看一看"],["水","shui3","water","水里"],["花","hua1","flower","花朵"],
+["草","cao3","grass","草地"],["树","shu4","tree","大树"],["山","shan1","mountain","山上"],
+["鸟","niao3","bird","小鸟"],["家","jia1","home","回家"],["天","tian1","sky/day","天空"],
+["日","ri4","sun/day","今日"],["月","yue4","moon/month","月亮"],["人","ren2","person","大人"],
+["红","hong2","red","红色"],["白","bai2","white","白色"],["黄","huang2","yellow","黄色"],
+["蓝","lan2","blue","蓝色"],["绿","lv4","green","绿色"],["黑","hei1","black","黑色"],
+["走","zou3","walk","走路"],["笑","xiao4","smile","笑一笑"],["玩","wan2","play","玩耍"],
+["风","feng1","wind","风儿"],["雨","yu3","rain","下雨"],["雪","xue3","snow","下雪"],
+["星","xing1","star","星星"],["跑","pao3","run","跑步"],["飞","fei1","fly","飞翔"],
+["吃","chi1","eat","吃饭"],["说","shuo1","speak","说话"],["有","you3","have","有的"],
+["没","mei2","no/not have","没有"],["是","shi4","is/are","是的"],["不","bu4","not","不是"],
+["在","zai4","at/in","在这里"],["和","he2","and","和你"],["也","ye3","also","也是"],
+["眼","yan3","eye","眼睛"],["手","shou3","hand","手里"],["路","lu4","road","路上"],
+["多","duo1","many","很多"],["少","shao3","few","很少"],["朋","peng2","friend","朋友"],
+["友","you3","friend","朋友"],["美","mei3","beautiful","美丽"],["出","chu1","out","出来"],
+["进","jin4","enter","进去"],["想","xiang3","think","想一想"],["爱","ai4","love","爱你"],
+["上","shang4","up/above","上面"],["下","xia4","down/below","下面"],["左","zuo3","left","左边"],
+["右","you4","right","右边"],["中","zhong1","middle","中间"],["国","guo2","country","中国"],
+["年","nian2","year","今年"],["时","shi2","time","时候"],["候","hou4","wait","时候"],
+["哦","o5","oh","哦！"],["哈","ha1","haha","哈哈"],["啊","a5","ah","啊！"],
+["吧","ba5","particle","对吧"],["呢","ne5","particle","你呢"],["啦","la5","particle","好啦"],
+["问","wen4","ask","问一问"],["答","da2","answer","回答"],["字","zi4","character","文字"],
+["书","shu1","book","书本"],["学","xue2","learn","学习"],["知","zhi1","know","知道"],
+["道","dao4","way/know","道路"],["老","lao3","old","老师"],["师","shi1","teacher","老师"],
+["同","tong2","same","同学"],["新","xin1","new","新的"],["高","gao1","tall/high","高兴"],
+["兴","xing4","interest","高兴"],["气","qi4","air/spirit","天气"],["太","tai4","too/very","太好了"],
+["阳","yang2","sun","太阳"],["光","guang1","light","阳光"],["明","ming2","bright","明亮"],
+["亮","liang4","bright/shiny","明亮"],["夜","ye4","night","夜晚"],["晚","wan3","late/evening","晚上"],
+["早","zao3","early/morning","早上"],["午","wu3","noon","中午"],["冬","dong1","winter","冬天"],
+["夏","xia4","summer","夏天"],["春","chun1","spring","春天"],["秋","qiu1","autumn","秋天"],
+["火","huo3","fire","火焰"],["土","tu3","earth","土地"],["金","jin1","gold","金色"],
+["木","mu4","wood","木头"],["鱼","yu2","fish","鱼儿"],["牛","niu2","cow","牛奶"],
+["马","ma3","horse","马儿"],["羊","yang2","sheep","小羊"],["猫","mao1","cat","猫咪"],
+["狗","gou3","dog","小狗"],["熊","xiong2","bear","熊猫"],["虎","hu3","tiger","老虎"],
+["龙","long2","dragon","龙"],["象","xiang4","elephant","大象"],["猴","hou2","monkey","猴子"],
+["个","ge5","measure word","一个"],["本","ben3","volume/measure","一本书"],["条","tiao2","measure word","一条鱼"],
+["只","zhi1","measure word","一只鸟"],["颗","ke1","measure word","一颗星"],["片","pian4","slice/measure","一片叶"],
+["对","dui4","pair","一对"],["双","shuang1","pair","一双"],
+];
+var m={};
+d.forEach(function(x){m[x[0]]={py:x[1],en:x[2],zh:x[3]}});
+return m;
+})();
+
+// COMPOUNDS: 常见汉字组词词典
+const COMPOUNDS = {
+"一":["一起","一个","一样","一天","第一"],"二":["第二","二月"],"三":["三个","三月"],
+"四":["四个","四月","四方"],"五":["五个","五月"],"六":["六月"],"七":["七月","七彩"],
+"八":["八月"],"九":["九月"],"十":["十个","十分"],"百":["一百","百万"],"千":["一千"],
+"从":["从前","从来"],"前":["前面","从前","前天"],"座":["一座","座位"],"绿":["绿色","绿叶"],
+"色":["颜色","红色","绿色","白色"],"森":["森林"],"林":["森林","树林"],"里":["里面","这里","那里"],
+"住":["居住","住在"],"着":["看着","听着"],"只":["一只","只有"],"兔":["兔子","白兔"],
+"子":["孩子","兔子","日子"],"每":["每天","每个"],"都":["都是"],"很":["很好","很多"],
+"快":["快乐","飞快"],"乐":["快乐","音乐"],"朵":["一朵","花朵"],"发":["发现","出发"],
+"现":["发现","现在"],"带":["带来","带走"],"回":["回家","回来"],"送":["送给"],
+"给":["给你","送给"],"妈":["妈妈"],"爸":["爸爸"],"开":["开心","打开"],
+"心":["开心","心里"],"把":["一把","把它"],"地":["大地","地方","快乐地"],
+"的":["我的","你的"],"了":["好了","走了"],"小":["小的","小鸟"],"大":["大的","大家"],
+"我":["我们","我的"],"你":["你好","你的"],"他":["他们"],"她":["她们"],
+"好":["你好","好的","好看"],"来":["出来","回来"],"去":["出去","回去"],
+"看":["看见","好看"],"水":["水果","水里"],"花":["花朵","小花"],
+"草":["草地","小草"],"树":["大树","树林"],"山":["大山","山上"],
+"鸟":["小鸟"],"家":["回家","大家"],"天":["天空","今天","每天"],
+"日":["日子","生日"],"月":["月亮","每月"],"人":["大人","人们"],
+"红":["红色","红花"],"白":["白色","白云"],"黄":["黄色"],
+"蓝":["蓝色"],"黑":["黑色","黑夜"],"走":["走路","走了"],
+"笑":["笑容","微笑"],"玩":["玩耍","好玩"],"风":["风儿","大风"],
+"雨":["下雨","大雨"],"雪":["下雪","雪花"],"星":["星星"],
+"跑":["跑步"],"飞":["飞翔","飞鸟"],"吃":["吃饭","好吃"],
+"说":["说话","听说"],"有":["有的","没有"],"没":["没有"],
+"是":["是的","不是"],"不":["不是","不好"],"在":["现在","正在"],
+"和":["和好","和平"],"也":["也是"],"眼":["眼睛"],"手":["手里","双手"],
+"路":["路上","走路"],"多":["很多","许多"],"少":["多少","很少"],
+"朋":["朋友"],"友":["朋友","友好"],"美":["美丽","美好"],
+"出":["出去","出发"],"进":["进去","进入"],"想":["想念","想法"],
+"爱":["爱心","可爱"],"上":["上面","上学"],"下":["下面","下来"],
+"左":["左边"],"右":["右边"],"中":["中间","中国"],
+"国":["中国","国家"],"年":["今年","明年"],"时":["时候","时间"],
+"候":["时候"],"哈":["哈哈"],"问":["问好","问题"],
+"答":["回答","答案"],"字":["文字","汉字"],"书":["书本","看书"],
+"学":["学习","上学"],"知":["知道"],"道":["知道","道路"],
+"老":["老师","老人"],"师":["老师"],"同":["同学"],
+"新":["新的","新年"],"高":["高兴","高大"],"兴":["高兴","兴奋"],
+"气":["天气","空气"],"太":["太阳","太好"],"阳":["太阳","阳光"],
+"光":["阳光","光亮"],"明":["明天","明亮"],"亮":["明亮","月亮"],
+"夜":["夜晚","黑夜"],"晚":["晚上","夜晚"],"早":["早上","早晨"],
+"午":["中午","上午"],"冬":["冬天","冬季"],"夏":["夏天"],
+"春":["春天"],"秋":["秋天"],"火":["火焰","火车"],
+"土":["土地"],"金":["金色","黄金"],"木":["木头","树木"],
+"鱼":["鱼儿","小鱼"],"牛":["牛奶","小牛"],"马":["马儿","小马"],
+"羊":["小羊","山羊"],"猫":["小猫","猫咪"],"狗":["小狗"],
+"熊":["熊猫","小熊"],"虎":["老虎"],"龙":["大龙"],
+"象":["大象"],"猴":["猴子","小猴"],"个":["一个","这个"],
+"本":["书本","一本"],"条":["一条"],"颗":["一颗"],
+"片":["一片","叶片"],"对":["一对","面对"],"双":["一双","双手"],
+"哦":["哦哦"],"啊":["啊呀"],"吧":["好吧"],"呢":["你呢"],
+"啦":["好啦"],
+};
+
+// EN_DICT: word → {ipa, en_def, zh_def}
+const EN_DICT = (function(){
+var d=[
+["the","ðə","definite article","这个/那个"],["a","ə","indefinite article","一个"],
+["and","ænd","conjunction","和，并且"],["is","ɪz","verb: to be","是"],
+["was","wɒz","past of be","是（过去）"],["are","ɑːr","plural be","是（复数）"],
+["in","ɪn","preposition","在...里面"],["on","ɒn","preposition","在...上面"],
+["to","tuː","preposition","到，去"],["of","ɒv","preposition","...的"],
+["it","ɪt","pronoun","它"],["he","hiː","pronoun","他"],
+["she","ʃiː","pronoun","她"],["we","wiː","pronoun","我们"],
+["I","aɪ","pronoun","我"],["you","juː","pronoun","你"],
+["my","maɪ","possessive","我的"],["his","hɪz","possessive","他的"],
+["her","hɜːr","possessive","她的"],["go","ɡəʊ","verb","去，走"],
+["went","went","past of go","去了（过去式）"],["come","kʌm","verb","来"],
+["came","keɪm","past of come","来了（过去式）"],["see","siː","verb","看见"],
+["saw","sɔː","past of see","看见了（过去式）"],["run","rʌn","verb","跑"],
+["jump","dʒʌmp","verb","跳"],["play","pleɪ","verb","玩耍"],
+["eat","iːt","verb","吃"],["drink","drɪŋk","verb","喝"],
+["sleep","sliːp","verb","睡觉"],["wake","weɪk","verb","醒来"],
+["look","lʊk","verb","看"],["find","faɪnd","verb","找到"],
+["help","help","verb","帮助"],["want","wɒnt","verb","想要"],
+["like","laɪk","verb","喜欢"],["love","lʌv","verb","爱"],
+["give","ɡɪv","verb","给"],["take","teɪk","verb","拿"],
+["say","seɪ","verb","说"],["tell","tel","verb","告诉"],
+["know","nəʊ","verb","知道"],["think","θɪŋk","verb","想，认为"],
+["make","meɪk","verb","做，制作"],["put","pʊt","verb","放"],
+["big","bɪɡ","adjective","大的"],["small","smɔːl","adjective","小的"],
+["little","ˈlɪtəl","adjective","小的，少的"],["happy","ˈhæpi","adjective","快乐的"],
+["sad","sæd","adjective","伤心的"],["good","ɡʊd","adjective","好的"],
+["bad","bæd","adjective","坏的"],["fast","fɑːst","adjective","快的"],
+["slow","sləʊ","adjective","慢的"],["new","njuː","adjective","新的"],
+["old","əʊld","adjective","旧的，老的"],["pretty","ˈprɪti","adjective","漂亮的"],
+["beautiful","ˈbjuːtɪfəl","adjective","美丽的"],["tall","tɔːl","adjective","高的"],
+["long","lɒŋ","adjective","长的"],["red","red","color","红色"],
+["blue","bluː","color","蓝色"],["green","ɡriːn","color","绿色"],
+["yellow","ˈjeləʊ","color","黄色"],["white","waɪt","color","白色"],
+["black","blæk","color","黑色"],["pink","pɪŋk","color","粉色"],
+["sun","sʌn","noun","太阳"],["moon","muːn","noun","月亮"],
+["star","stɑːr","noun","星星"],["sky","skaɪ","noun","天空"],
+["tree","triː","noun","树"],["flower","ˈflaʊər","noun","花"],
+["water","ˈwɔːtər","noun","水"],["fire","ˈfaɪər","noun","火"],
+["fish","fɪʃ","noun","鱼"],["bird","bɜːrd","noun","鸟"],
+["cat","kæt","noun","猫"],["dog","dɒɡ","noun","狗"],
+["rabbit","ˈræbɪt","noun","兔子"],["bear","beər","noun","熊"],
+["friend","frend","noun","朋友"],["home","həʊm","noun","家"],
+["family","ˈfæməli","noun","家庭"],["day","deɪ","noun","天，白天"],
+["night","naɪt","noun","夜晚"],["morning","ˈmɔːrnɪŋ","noun","早上"],
+["forest","ˈfɒrɪst","noun","森林"],["ocean","ˈəʊʃən","noun","海洋"],
+["mountain","ˈmaʊntɪn","noun","山"],["garden","ˈɡɑːrdən","noun","花园"],
+["once","wʌns","adverb","曾经，一次"],["upon","əˈpɒn","preposition","在...上"],
+["time","taɪm","noun","时间，次数"],["there","ðeər","adverb","那里"],
+["very","ˈveri","adverb","非常"],["every","ˈevri","adjective","每个"],
+["one","wʌn","number","一个"],["found","faʊnd","past of find","找到了"],
+["took","tʊk","past of take","拿了"],["gave","ɡeɪv","past of give","给了"],
+["mommy","ˈmɒmi","noun","妈妈"],["daddy","ˈdædi","noun","爸爸"],
+["lived","lɪvd","past of live","住（过去式）"],["today","təˈdeɪ","noun/adverb","今天"],
+["then","ðen","adverb","然后"],["when","wen","conjunction","当...时"],
+["but","bʌt","conjunction","但是"],["so","səʊ","conjunction","所以"],
+["because","bɪˈkɒz","conjunction","因为"],["with","wɪð","preposition","和...一起"],
+["into","ˈɪntuː","preposition","进入"],["from","frɒm","preposition","从"],
+["together","təˈɡeðər","adverb","一起"],["again","əˈɡen","adverb","再次"],
+["home","həʊm","noun/adverb","家，回家"],["away","əˈweɪ","adverb","离开"],
+];
+var m={};
+d.forEach(function(x){m[x[0]]={ipa:x[1],en_def:x[2],zh_def:x[3]}});
+return m;
+})();
+
+// Tones correction map (fix common wrong numeric tones)
+const TONE_FIX = {
+  "de5":"de","le5":"le","zhe5":"zhe","ge5":"ge","men5":"men",
+  "zi5":"zi","li5":"li","ba5":"ba","ma5":"ma","ne5":"ne","a5":"a","la5":"la"
+};
+
+// ═══════════════════════════════════════════════════════════
+// 1. CONFIG
+// ═══════════════════════════════════════════════════════════
+let CFG = Object.assign({
+  dsKey:'sk-a03b25cee89843ce92a73cce20098c74',
+  dsModel:'deepseek-chat',
+  dsBase:'https://api.deepseek.com',
+  // Azure TTS (中文 · XiaoxiaoNeural) + Edge TTS 免费备用
+  azureKey:'BxeZToBU7gjbgJMJ873vsEQdZNHVdRicy1KIV0ur8jbknngRr6HJJQQJ99CEAC3pKaRXJ3w3AAAYACOGn40w',
+  azureRegion:'eastasia',
+  ttsRate:0,
+  ttsVolume:100,
+  autoTrans:true,
+  // ElevenLabs TTS (英文)
+  elevenKey:'sk_ecbb96c81cef1bc5b77b85ba3ecf918f95fd9ec8b0791018',
+  elevenVoice:'XrExE9yKIg1WjnnlVkGX', // Matilda - 温暖女声，适合儿童故事
+  // Image
+  doubaoKey:'ark-6bfb0e74-6ab3-442c-acda-d8dddb01277b-11908',
+  doubaoModel:'doubao-seedream-5-0-260128',
+  imgKey:'sk-aqdggkexnfpivyoksclpzducpwwnntfzishwswcldxkrbpbm',
+  imgModel:'Tongyi-MAI/Z-Image-Turbo',
+  imgSize:'768x576',
+  imgStyle:'watercolor',
+  // Display
+  pinyinMode:'all',
+  fontSize:28,
+}, JSON.parse(localStorage.getItem('lx_cfg4')||'null')||{});
+
+// ═══════════════════════════════════════════════════════════
+// 2. STATE
+// ═══════════════════════════════════════════════════════════
+let curBook=null, curPg=0, tocOpen=false;
+let isReading=false, readIv=null, curAudio=null;
+let IMG_CACHE=JSON.parse(localStorage.getItem('lx_img_cache')||'{}');
+function cacheImg(ck,url){IMG_CACHE[ck]=url;localStorage.setItem('lx_img_cache',JSON.stringify(IMG_CACHE));}
+function uncacheImg(ck){delete IMG_CACHE[ck];localStorage.setItem('lx_img_cache',JSON.stringify(IMG_CACHE));}
+let zhLearned=new Set(JSON.parse(localStorage.getItem('lx_zh_learned')||'[]'));
+let enLearned=new Set(JSON.parse(localStorage.getItem('lx_en_learned')||'[]'));
+let BOOKS=JSON.parse(localStorage.getItem('lx_books4')||'null')||[
+  {id:1,title:"小兔子的森林冒险",theme:"森林冒险",lang:"zh",pages:[
+    {t:"从前，有一座绿色的大森林。",cap:"绿色大森林"},
+    {t:"森林里住着一只小兔子，小兔子每天都很快乐。",cap:"快乐的小兔子"},
+    {t:"有一天，小兔子在树下发现了一朵小红花。",cap:"小红花和树"},
+    {t:"小兔子开心地把花带回家，送给妈妈。",cap:"送花给妈妈"}
+  ]},
+  {id:2,title:"The Little Rabbit",theme:"Forest Adventure",lang:"en",pages:[
+    {t:"Once upon a time, there was a big green forest.",cap:"big green forest"},
+    {t:"In the forest lived a little rabbit who was very happy every day.",cap:"happy little rabbit"},
+    {t:"One day, the rabbit found a pretty red flower under a big tree.",cap:"red flower under tree"},
+    {t:"The rabbit took the flower home and gave it to Mommy.",cap:"rabbit gives flower"}
+  ]}
+];
+
+// ═══════════════════════════════════════════════════════════
+// 3. PINYIN UTILS
+// ═══════════════════════════════════════════════════════════
+function toToneMarks(py){
+  if(!py)return '';
+  if(TONE_FIX[py])return TONE_FIX[py]; // fix neutral tones
+  var m=py.match(/^([a-züv]+)([1-4])$/);
+  if(!m)return py;
+  var base=m[1], num=parseInt(m[2]);
+  var toneMap={
+    'a':['ā','á','ǎ','à'],'e':['ē','é','ě','è'],
+    'i':['ī','í','ǐ','ì'],'o':['ō','ó','ǒ','ò'],
+    'u':['ū','ú','ǔ','ù'],'ü':['ǖ','ǘ','ǚ','ǜ'],'v':['ǖ','ǘ','ǚ','ǜ']
+  };
+  // Rules: a/e take tone; ou → o; last vowel in syllable otherwise
+  var pos=-1;
+  if(/[ae]/.test(base)){pos=base.search(/[ae]/);}
+  else if(/ou/.test(base)){pos=base.indexOf('o');}
+  else{var vowels=base.match(/[iouüv]/g);if(vowels)pos=base.lastIndexOf(vowels[vowels.length-1]);}
+  if(pos<0)return py;
+  var v=base[pos];
+  if(!toneMap[v])return py;
+  return base.slice(0,pos)+toneMap[v][num-1]+base.slice(pos+1);
+}
+
+function pyDisplay(rawPy){
+  if(!rawPy)return '';
+  // Handle compound like "xiao3 hong2" → "xiǎo hóng"
+  return rawPy.split(' ').map(toToneMarks).join(' ');
+}
+
+// ═══════════════════════════════════════════════════════════
+// 4. TTS ENGINE — Azure XiaoxiaoNeural (中文) + ElevenLabs (英文) + Browser fallback
+// ═══════════════════════════════════════════════════════════
+
+// ── Stop all audio ─────────────────────────────────────────
+function stopTts(){
+  isReading = false;
+  clearInterval(readIv);
+  if(curAudio){ try{curAudio.pause();}catch(e){} curAudio=null; }
+  if(typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  updateReadBtn(false);
+  document.querySelectorAll('.char-block.talk,.eword.talk').forEach(function(e){ e.classList.remove('talk'); });
+}
+
+// ── Play audio blob URL ────────────────────────────────────
+function playBlob(blobUrl, text, lang, onEnd){
+  var audio = new Audio(blobUrl);
+  curAudio = audio;
+  audio.oncanplaythrough = function(){ audio.play(); };
+  audio.onplay = function(){
+    isReading = true;
+    updateReadBtn(true);
+    startHighlightTimed(text, lang, audio);
+  };
+  audio.onended = function(){
+    URL.revokeObjectURL(blobUrl);
+    curAudio = null;
+    stopReadingAnim();
+    if(onEnd) onEnd();
+  };
+  audio.onerror = function(e){
+    console.warn('Audio playback error:', e);
+    URL.revokeObjectURL(blobUrl);
+    curAudio = null;
+    stopReadingAnim();
+    if(onEnd) onEnd();
+  };
+  audio.load();
+}
+
+// ── 中文朗读：Azure SDK（优先） → Edge TTS（免费备用） → 浏览器 ──
+function speakAzureZh(text, onEnd, asWord){
+  // 语速：CFG.ttsRate 范围 -30~+30，转成 0.70~1.30
+  var rate = ((100 + parseInt(CFG.ttsRate||0)) / 100).toFixed(2);
+  // 音量：CFG.ttsVolume 范围 50~200
+  var volume = parseInt(CFG.ttsVolume||100);
+  var style = asWord ? '' : ' style="chat"';
+  var escapedText = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+
+  var ssml = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="zh-CN">'
+    + '<voice name="zh-CN-XiaoxiaoNeural"' + style + '>'
+    + '<prosody rate="'+rate+'" volume="'+volume+'">'
+    + escapedText
+    + '</prosody></voice></speak>';
+
+  if(!asWord) document.getElementById('readLabel').textContent = '⏳';
+
+  // 优先尝试 Azure Speech SDK（如果有Key且SDK已加载）
+  var key = CFG.azureKey||'';
+  if(key && typeof SpeechSDK !== 'undefined'){
+    try{
+      var region = CFG.azureRegion||'eastasia';
+      var speechConfig = SpeechSDK.SpeechConfig.fromSubscription(key, region);
+      speechConfig.speechSynthesisOutputFormat = SpeechSDK.SpeechSynthesisOutputFormat.Audio24Khz96KBitRateMonoMp3;
+      var synthesizer = new SpeechSDK.SpeechSynthesizer(speechConfig, null);
+
+      synthesizer.speakSsmlAsync(ssml, function(result){
+        synthesizer.close();
+        if(result.reason === SpeechSDK.ResultReason.SynthesizingAudioCompleted && result.audioData){
+          var blob = new Blob([result.audioData], {type:'audio/mpeg'});
+          var blobUrl = URL.createObjectURL(blob);
+          if(asWord){
+            new Audio(blobUrl).play().catch(function(){ _edgeTTS(text, onEnd, asWord, ssml); });
+          } else {
+            playBlob(blobUrl, text, 'zh-CN', onEnd);
+          }
+        } else {
+          console.warn('Azure SDK失败('+result.reason+'):', result.errorDetails||'');
+          _edgeTTS(text, onEnd, asWord, ssml);
+        }
+      }, function(err){
+        synthesizer.close();
+        console.warn('Azure SDK错误:', err);
+        _edgeTTS(text, onEnd, asWord, ssml);
+      });
+      return;
+    }catch(e){
+      console.warn('Azure SDK异常:', e.message);
+    }
+  }
+
+  // 兜底：Edge TTS WebSocket（免费，无需Key）
+  _edgeTTS(text, onEnd, asWord, ssml);
+}
+
+// ── Edge TTS WebSocket（免费备用）───────────────────────
+function _edgeTTS(text, onEnd, asWord, ssml){
+  var chunks = [];
+  var requestId = 'r' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+  var ws = new WebSocket('wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4');
+
+  ws.onopen = function(){
+    ws.send(
+      'X-RequestId:' + requestId + '\r\n' +
+      'Content-Type:application/json; charset=utf-8\r\n' +
+      'Path:speech.config\r\n\r\n' +
+      JSON.stringify({
+        context:{synthesis:{audio:{
+          metadataoptions:{sentenceBoundaryEnabled:false,wordBoundaryEnabled:false},
+          outputFormat:'audio-24khz-96kbitrate-mono-mp3'
+        }}}
+      })
+    );
+    ws.send(
+      'X-RequestId:' + requestId + '\r\n' +
+      'Content-Type:application/ssml+xml\r\n' +
+      'Path:ssml\r\n\r\n' + ssml
+    );
+  };
+
+  ws.onmessage = function(evt){
+    if(typeof evt.data === 'string'){
+      if(evt.data.indexOf('Path:turn.end') !== -1){
+        ws.close();
+        if(chunks.length === 0){
+          if(asWord) speakBrowserNatural(text,'zh-CN',null);
+          else speakBrowserNatural(text,'zh-CN',onEnd);
+          return;
+        }
+        var total = 0;
+        chunks.forEach(function(c){ total += c.length; });
+        var merged = new Uint8Array(total);
+        var offset = 0;
+        chunks.forEach(function(c){ merged.set(c, offset); offset += c.length; });
+        var blobUrl = URL.createObjectURL(new Blob([merged],{type:'audio/mpeg'}));
+        if(asWord){
+          new Audio(blobUrl).play().catch(function(){ speakBrowserNatural(text,'zh-CN',null); });
+        } else {
+          playBlob(blobUrl, text, 'zh-CN', onEnd);
+        }
+      }
+    } else if(evt.data instanceof ArrayBuffer){
+      var raw = new Uint8Array(evt.data);
+      var delim = -1;
+      for(var i = 0; i < raw.length - 3; i++){
+        if(raw[i]===13 && raw[i+1]===10 && raw[i+2]===13 && raw[i+3]===10){ delim = i + 4; break; }
+      }
+      if(delim > 0 && delim < raw.length) chunks.push(raw.slice(delim));
+    }
+  };
+
+  ws.onerror = function(){
+    if(asWord) speakBrowserNatural(text,'zh-CN',null);
+    else speakBrowserNatural(text,'zh-CN',onEnd);
+  };
+}
+
+// ── ElevenLabs TTS (英文) ──────────────────────────────────
+async function speakEleven(text, lang, onEnd){
+  var key = CFG.elevenKey||'';
+  if(!key){ speakBrowserNatural(text, lang, onEnd); return; }
+  var voiceId = CFG.elevenVoice||'XrExE9yKIg1WjnnlVkGX';
+  try{
+    document.getElementById('readLabel').textContent='⏳';
+    var resp = await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voiceId+'/stream',{
+      method:'POST',
+      headers:{
+        'xi-api-key': key,
+        'Content-Type': 'application/json',
+        'Accept': 'audio/mpeg'
+      },
+      body: JSON.stringify({
+        text: text,
+        model_id: 'eleven_turbo_v2',
+        voice_settings: {
+          stability: 0.55,
+          similarity_boost: 0.80,
+          style: 0.25,
+          use_speaker_boost: true
+        }
+      })
+    });
+    if(!resp.ok) throw new Error('ElevenLabs '+resp.status);
+    var blob = await resp.blob();
+    playBlob(URL.createObjectURL(blob), text, lang, onEnd);
+  }catch(e){
+    console.warn('ElevenLabs失败:', e.message);
+    speakBrowserNatural(text, lang, onEnd);
+  }
+}
+
+// ── Browser TTS — sentence-level, natural ─────────────────
+function speakBrowserNatural(text, lang, onEnd){
+  if(!('speechSynthesis' in window)){ if(onEnd)onEnd(); return; }
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = lang.startsWith('zh') ? 'zh-CN' : 'en-US';
+  u.rate = lang.startsWith('zh') ? 0.75 : 0.82;
+  u.pitch = 1.05;
+  var voices = speechSynthesis.getVoices();
+  var isZh = lang.startsWith('zh');
+  var prefs = isZh
+    ? ['Microsoft Xiaoxiao','Ting-Ting','Mei-Jia','Google 普通话','zh-CN','zh']
+    : ['Samantha','Microsoft Jenny','Google US English','Karen','en-US','en'];
+  for(var p of prefs){
+    var v = voices.find(function(vv){ return vv.name.includes(p)||vv.lang===p; });
+    if(v){ u.voice=v; break; }
+  }
+  u.onend = function(){ stopReadingAnim(); if(onEnd) onEnd(); };
+  u.onerror = function(){ stopReadingAnim(); if(onEnd) onEnd(); };
+  speechSynthesis.speak(u);
+  isReading = true;
+  updateReadBtn(true);
+  var dur = Math.max(1200, text.length * (lang.startsWith('zh') ? 260 : 120));
+  startHighlightDuration(text, lang, dur);
+}
+
+// ── speakWord: tap single word/char ───────────────────────
+function speakWord(text, lang){
+  if(!text||!text.trim()) return;
+  if(lang.startsWith('en')){
+    speakEleven(text, lang, null);
+  } else {
+    // 中文字：Azure XiaoxiaoNeural → 浏览器
+    speakAzureZh(text, null, true);
+  }
+}
+
+// ── speak: main entry point ────────────────────────────────
+// 英文：ElevenLabs → 浏览器
+// 中文：Azure XiaoxiaoNeural → 浏览器
+function speak(text, lang, onEnd){
+  stopTts();
+  if(!text||!text.trim()){ if(onEnd)onEnd(); return; }
+  document.getElementById('readLabel').textContent='⏳';
+  if(lang.startsWith('en')){
+    speakEleven(text, lang, onEnd);
+  } else {
+    speakAzureZh(text, onEnd, false);
+  }
+}
+
+async function testElevenVoice(){
+  var origKey=CFG.elevenKey, origVoice=CFG.elevenVoice;
+  CFG.elevenKey=document.getElementById('cfgElevenKey').value.trim();
+  CFG.elevenVoice=document.getElementById('cfgElevenVoice').value;
+  stopTts();
+  await speakEleven('Hello little friend! Let us read a wonderful story together today!','en-US',null);
+  CFG.elevenKey=origKey; CFG.elevenVoice=origVoice;
+}
+
+// ── Highlight synced to audio element ─────────────────────
+function startHighlightTimed(text, lang, audioEl){
+  var isEn = lang.startsWith('en');
+  var els = [].slice.call(document.querySelectorAll(isEn?'.eword':'.char-block'));
+  if(!els.length) return;
+  clearInterval(readIv);
+  var idx = 0;
+  // Use timeupdate for audio-synced highlighting
+  audioEl.addEventListener('timeupdate', function(){
+    var pct = audioEl.currentTime / (audioEl.duration||1);
+    var target = Math.floor(pct * els.length);
+    if(target !== idx && target < els.length){
+      els.forEach(function(e){ e.classList.remove('talk'); });
+      els[target].classList.add('talk');
+      idx = target;
+    }
+  });
+}
+
+function startHighlightDuration(text, lang, durationMs){
+  var isEn = lang.startsWith('en');
+  var els = [].slice.call(document.querySelectorAll(isEn?'.eword':'.char-block'));
+  if(!els.length) return;
+  clearInterval(readIv);
+  var ms = durationMs / Math.max(els.length, 1);
+  var i = 0;
+  readIv = setInterval(function(){
+    els.forEach(function(e){ e.classList.remove('talk'); });
+    if(i < els.length){ els[i].classList.add('talk'); i++; }
+    else clearInterval(readIv);
+  }, ms);
+}
+
+// Keep old startHighlight as alias
+function startHighlight(text, lang){
+  var dur = Math.max(1500, text.length * (lang.startsWith('zh')?260:120));
+  startHighlightDuration(text, lang, dur);
+}
+
+function testAzureVoice(){
+  // 测试中文 TTS：Azure SDK 优先 → Edge TTS 备用
+  var text = '你好，小朋友！我们一起来读故事吧！今天天气真好，我们去森林里玩！';
+  var origKey = CFG.azureKey, origRegion = CFG.azureRegion, origRate = CFG.ttsRate, origVol = CFG.ttsVolume;
+  var keyEl = document.getElementById('cfgAzureKey');
+  if(keyEl) CFG.azureKey = keyEl.value.trim();
+  var regionEl = document.getElementById('cfgAzureRegion');
+  if(regionEl) CFG.azureRegion = regionEl.value;
+  CFG.ttsRate = parseInt(document.getElementById('cfgRate').value)||0;
+  CFG.ttsVolume = parseInt(document.getElementById('cfgVolume').value)||100;
+  stopTts();
+  showToast('🎤 正在合成 XiaoxiaoNeural ...');
+  speakAzureZh(text, function(){
+    CFG.azureKey = origKey; CFG.azureRegion = origRegion;
+    CFG.ttsRate = origRate; CFG.ttsVolume = origVol;
+  }, false);
+}
+
+function updateReadBtn(playing){
+  var btn=document.getElementById('btnRead');
+  if(playing){btn.classList.add('playing');}
+  else{btn.classList.remove('playing');document.getElementById('readLabel').textContent='朗读';}
+}
+
+function stopReadingAnim(){
+  isReading=false; clearInterval(readIv);
+  updateReadBtn(false);
+  var trans = document.getElementById('btnReadTrans');
+  if(trans && trans.textContent==='⏳') trans.textContent='🔊+译';
+  document.querySelectorAll('.char-block.talk,.eword.talk').forEach(function(e){e.classList.remove('talk');});
+}
+
+function startHighlight(text,lang){
+  var isEn=lang.startsWith('en');
+  var els=[].slice.call(document.querySelectorAll(isEn?'.eword':'.char-block'));
+  clearInterval(readIv);
+  if(!els.length)return;
+  var charCount=isEn?text.split(' ').length:text.length;
+  var duration=Math.max(1500, charCount*(isEn?350:280));
+  var ms=duration/Math.max(els.length,1);
+  var i=0;
+  readIv=setInterval(function(){
+    els.forEach(function(e){e.classList.remove('talk');});
+    if(i<els.length){els[i].classList.add('talk');i++;}
+    else{clearInterval(readIv);}
+  },ms);
+}
+
+
+
+// ═══════════════════════════════════════════════════════════
+// 5. IMAGE GENERATION — SiliconFlow
+// ═══════════════════════════════════════════════════════════
+var _rt=0;
+
+// ── 画风字典 ───────────────────────────────────────────
+var IMG_STYLES={
+  watercolor:{en:'soft watercolor texture with gentle pencil outlines, dreamy bokeh background, gentle pastel palette: warm peach, soft sage green, sky blue, buttercream yellow, hand-drawn feel, cozy atmosphere', zh:'柔和水彩质感搭配软铅笔线条，梦幻虚化背景，柔和粉彩色调：蜜桃粉、薄荷绿、天空蓝、奶油黄，手绘质感，温馨氛围'},
+  ghibli:{en:'Studio Ghibli inspired, lush natural scenery with detailed grass and trees, soft golden sunlight filtering through leaves, painterly background with vibrant greens and blues, gentle and nostalgic atmosphere', zh:'吉卜力风格，茂密自然风景、细腻草地树木，温暖金色阳光透过树叶，手绘背景充满生机绿与蓝，温柔怀旧氛围'},
+  crayon:{en:'crayon and colored pencil hand-drawn style, visible crayon texture and strokes, childlike doodle charm, slightly rough paper texture, warm and playful feel', zh:'彩铅与蜡笔手绘风格，可见蜡笔纹理和笔触，童趣涂鸦感，微微粗糙的纸张质感，温暖俏皮'},
+  flat:{en:'flat vector illustration style, bold clean shapes, bright cheerful colors, simple modern design, minimal details, graphic picture book look', zh:'扁平矢量插画风格，大胆简洁色块，明亮欢快色彩，简约现代设计，图形化绘本外观'},
+  chinese:{en:'traditional Chinese ink wash painting style, soft brush strokes and ink textures, elegant muted colors with touches of red and gold, misty mountains and flowing water elements, poetic scroll painting feel', zh:'中国传统水墨画风格，柔和笔触与墨色纹理，淡雅色调点缀朱红与金，云雾山峦流水意境，诗意画卷感'},
+  nordic:{en:'Scandinavian minimalist illustration, clean lines, muted earthy tones, simple geometric shapes, plenty of white space, calm and serene mood', zh:'北欧极简插画风格，干净线条，柔和大地色调，简约几何形状，大量留白，安静平和'},
+  oil:{en:'rich oil painting texture, thick visible brushstrokes, vibrant saturated colors, impressionist light effects, artistic gallery quality', zh:'浓郁油画质感，厚涂可见笔触，鲜艳饱和色彩，印象派光影效果，艺术画廊品质'},
+  collage:{en:'fabric and paper collage style, mixed textures of cloth and paper, handcrafted feel, layered cut-out shapes, warm tactile nursery art', zh:'布艺拼贴与纸艺拼贴风格，布料与纸张混合纹理，手工制作感，层叠剪贴形状，温暖触感儿童房艺术'}
+};
+
+function getStyleDesc(){
+  var s=IMG_STYLES[CFG.imgStyle||'watercolor'];
+  return s||IMG_STYLES.watercolor;
+}
+
+function buildImgPrompt(theme,text,lang,idx){
+  // 高质量儿童绘本插画 Prompt（英文版）— 用于 Pollinations / Flux
+  var sd=getStyleDesc();
+  var style = 'Beautiful childrens picture book illustration,' +
+    ' storybook art, ' + sd.en + ',' +
+    ' adorable cute animal characters with big expressive eyes and round faces,' +
+    ' warm golden sunlight, lush natural environment with colorful flowers,' +
+    ' professional high-quality illustration for ages 3-6,' +
+    ' NO text, NO letters, NO numbers, NO speech bubbles';
+  var scene = lang==='zh'?text:(text.length>60?text.slice(0,60):text);
+  return style + '. Scene: ' + scene + '. Theme: ' + theme + '.';
+}
+
+function buildImgPromptZh(theme,text,idx,lang){
+  // Doubao / SF 专用 Prompt，中文绘本用中文，英文绘本用英文
+  var sd=getStyleDesc();
+  var noTextRule='画面中不要出现任何文字、字母、数字或对话框。';
+  if(lang==='en'){
+    return 'Beautiful childrens picture book illustration, '
+      + sd.en + ', '
+      + 'adorable cute animal characters with big expressive eyes and round faces, '
+      + 'warm golden sunlight, lush natural environment with colorful flowers, '
+      + 'professional high-quality illustration for ages 3-6, '
+      + 'NO text, NO letters, NO numbers, NO speech bubbles. '
+      + 'Scene: ' + text + '. Theme: ' + theme + '.';
+  }
+  return '温馨儿童绘本插画，' +
+    sd.zh + '，' +
+    '圆润可爱的卡通小动物角色，大眼睛、圆脸、萌系造型，' +
+    '温暖金色阳光透过树叶，丰富的自然环境、彩色小花与柔软草地，' +
+    '高品质专业级儿童插画，适合3-6岁绘本，' +
+    noTextRule +
+    text + '。主题：' + theme + '。';
+}
+
+function getImgUrl(prompt, bookId, pageIdx){
+  // Pollinations 免费备用：直接构造 URL
+  var seed = (bookId * 100 + pageIdx) % 99999;
+  return 'https://image.pollinations.ai/prompt/'
+    + encodeURIComponent(prompt)
+    + '?width=768&height=576&seed='+seed+'&nologo=true&model=flux';
+}
+
+// ── SiliconFlow API 生成图片 ─────────────────────────────
+async function generateImageSF(promptZh, bookId, pageIdx){
+  var key = CFG.imgKey||'';
+  if(!key) return null;
+  var model = CFG.imgModel||'Tongyi-MAI/Z-Image-Turbo';
+  var size = CFG.imgSize||'768x576';
+
+  try{
+    var resp = await fetch('https://api.siliconflow.cn/v1/images/generations',{
+      method:'POST',
+      headers:{
+        'Authorization':'Bearer '+key,
+        'Content-Type':'application/json'
+      },
+      body: JSON.stringify({
+        model: model,
+        prompt: promptZh,
+        image_size: size,
+        num_images: 1
+      })
+    });
+    if(!resp.ok) throw new Error('SF '+resp.status);
+    var data = await resp.json();
+    if(data.images && data.images[0]){
+      if(data.images[0].url) return data.images[0].url;
+      if(data.images[0].b64_json) return 'data:image/png;base64,'+data.images[0].b64_json;
+    }
+    throw new Error('No image in SF response');
+  }catch(e){
+    console.warn('SiliconFlow 图片生成失败:', e.message);
+    return null;
+  }
+}
+
+// ── 豆包 Seedream API 生成图片 ─────────────────────────────
+async function generateImageDoubao(promptZh, bookId, pageIdx){
+  var key = CFG.doubaoKey||'';
+  if(!key) return null;
+  var model = CFG.doubaoModel||'doubao-seedream-5-0-260128';
+  var size = CFG.imgSize||'768x576';
+
+  try{
+    var resp = await fetch('https://ark.cn-beijing.volces.com/api/v3/images/generations',{
+      method:'POST',
+      headers:{
+        'Authorization':'Bearer '+key,
+        'Content-Type':'application/json'
+      },
+      body: JSON.stringify({
+        model: model,
+        prompt: promptZh,
+        size: size,
+        watermark: false,
+        response_format: 'url'
+      })
+    });
+    if(!resp.ok) throw new Error('Doubao '+resp.status);
+    var data = await resp.json();
+    if(data.data && data.data[0] && data.data[0].url) return data.data[0].url;
+    throw new Error('No image in Doubao response');
+  }catch(e){
+    console.warn('豆包图片生成失败:', e.message);
+    return null;
+  }
+}
+
+async function generateImage(prompt, promptZh, bookId, pageIdx){
+  var ck = bookId+'_'+pageIdx;
+  if(IMG_CACHE[ck]) return IMG_CACHE[ck];
+
+  // Pollinations 兜底 URL（立即获得，不耗网络）
+  var pollUrl = getImgUrl(prompt, bookId, pageIdx);
+
+  // 并行竞速：豆包 vs SF，10秒超时，谁先返回用谁
+  var timeout = function(ms){return new Promise(function(r){setTimeout(function(){r(null);},ms);});};
+  var raceArr = [generateImageDoubao(promptZh, bookId, pageIdx), generateImageSF(promptZh, bookId, pageIdx)];
+  var apiUrl = null;
+  try{
+    apiUrl = await Promise.race([
+      new Promise(function(resolve){
+        var remaining = raceArr.length;
+        raceArr.forEach(function(p){
+          p.then(function(v){
+            if(!apiUrl && v) { apiUrl = v; resolve(v); return; }
+            remaining--;
+            if(remaining === 0) resolve(null);
+          }).catch(function(){
+            remaining--;
+            if(remaining === 0) resolve(null);
+          });
+        });
+      }),
+      timeout(10000)
+    ]);
+  }catch(e){}
+  if(apiUrl){ try { cacheImg(ck, apiUrl); } catch(e) { IMG_CACHE[ck] = apiUrl; } return apiUrl; }
+
+  // 兜底
+  cacheImg(ck, pollUrl);
+  return pollUrl;
+}
+
+// ═══════════════════════════════════════════════════════════
+// 6. RENDER
+// ═══════════════════════════════════════════════════════════
+function renderZH(text){
+  var h='';
+  var pinyinMode=CFG.pinyinMode||'all';
+  var fontSize=CFG.fontSize||28;
+  for(var i=0;i<text.length;i++){
+    var c=text[i];
+    if(/[\u4e00-\u9fff]/.test(c)){
+      var entry=ZH_DICT[c];
+      var rawPy=entry?entry.py:'';
+      var py=pyDisplay(rawPy);
+      var pyStyle=pinyinMode==='none'?'visibility:hidden':pinyinMode==='hover'?'opacity:0;transition:opacity .2s':'';
+      h+='<span class="char-block" data-c="'+c+'" data-py="'+rawPy+'" onclick="tapZH(\''+c+'\',event)">'
+        +'<span class="py" style="font-size:10px;'+pyStyle+'">'+py+'</span>'
+        +'<span class="hz" style="font-size:'+fontSize+'px">'+c+'</span>'
+        +'</span>';
+    }else if(/[，。！？；：、""''（）《》【】]/.test(c)){
+      h+='<span class="epunct">'+c+'</span>';
+    }else if(c!==' '){
+      h+='<span class="epunct">'+c+'</span>';
+    }
+  }
+  return h;
+}
+
+function renderEN(text){
+  var fontSize=(CFG.fontSize||28)*0.75;
+  return text.replace(/([.,!?;:])/g,' $1 ').split(/\s+/).filter(Boolean).map(function(tok){
+    if(/^[.,!?;:]+$/.test(tok))return '<span class="epunct-en">'+tok+'</span> ';
+    var k=tok.toLowerCase().replace(/[^a-z']/g,'');
+    if(!k)return '<span class="epunct-en">'+tok+'</span> ';
+    return '<span class="eword" data-w="'+k+'" data-disp="'+tok.replace(/"/g,'&quot;')+'" style="font-size:'+fontSize+'px" onclick="tapEN(this.dataset.w,this.dataset.disp,event)">'
+      +tok+'</span> ';
+  }).join('');
+}
+
+async function renderPg(){
+  if(!curBook)return;
+  _rt++;var myToken=_rt,myPg=curPg,myBook=curBook;
+  var p=myBook.pages[myPg],tot=myBook.pages.length,isEn=myBook.lang==='en';
+
+  // Header
+  document.getElementById('rdrTitle').textContent=myBook.title;
+  document.getElementById('rdrTitle').className='rdr-title '+(isEn?'en':'zh');
+  document.getElementById('pgInd').textContent=(myPg+1)+'/'+tot;
+  document.getElementById('bPrev').disabled=myPg===0;
+  document.getElementById('bNext').disabled=myPg===tot-1;
+  document.getElementById('btnRead').className='btn-read '+(isEn?'en':'zh');
+  document.getElementById('readLabel').textContent=isEn?'Read':'朗读';
+  // Show "read + translation" button for English
+  document.getElementById('btnReadTrans').style.display=isEn?'flex':'none';
+
+  // Mark learned
+  if(isEn){p.t.split(/\s+/).forEach(function(w){var k=w.toLowerCase().replace(/[^a-z]/g,'');if(k)enLearned.add(k);});}
+  else{for(var c of p.t)if(/[\u4e00-\u9fff]/.test(c))zhLearned.add(c);}
+  updateProgress();
+
+  // Illustration
+  var ck=myBook.id+'_'+myPg;
+  var emoji=getThemeEmoji(myBook.theme);
+  var bgColor=getThemeColor(myBook.theme);
+  var illusId='illus_'+myToken;
+  var illusHTML='';
+  if(IMG_CACHE[ck]){
+    illusHTML='<img src="'+IMG_CACHE[ck]+'" alt="'+(p.cap||'')+'" onerror="this.style.display=\'none\'">'
+      +'<button class="regen-btn" onclick="regenImg()">🔄 换图</button>';
+  }else{
+    illusHTML='<div class="illus-placeholder" style="background:'+bgColor+'20"><span style="font-size:72px">'+emoji+'</span></div>'
+      +'<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.6);gap:8px">'
+      +'<div class="illus-spinner"></div><div style="font-size:12px;color:var(--muted)">🎨 AI生成插图...</div></div>'
+      +'<button class="regen-btn" onclick="regenImg()">🔄</button>';
+  }
+  document.getElementById('pageIllus').innerHTML='<div id="'+illusId+'" style="width:100%;height:100%;position:relative">'+illusHTML+'</div>';
+
+  // Story text
+  var storyHTML=isEn?'<div class="story-en">'+renderEN(p.t)+'</div>':'<div class="story-zh">'+renderZH(p.t)+'</div>';
+  var dotsHTML='<div class="pg-dots-inline">'+myBook.pages.map(function(_,i){
+    return '<div class="dot'+(i===myPg?' on '+(isEn?'en':'zh'):'')+'\" onclick=\"curPg='+i+';renderPg()\"></div>';
+  }).join('')+'</div>';
+  document.getElementById('pageRight').innerHTML=storyHTML+'<div class="page-cap">'+(isEn?'p.':'第')+(myPg+1)+' · '+(p.cap||'')+'</div>'+dotsHTML;
+
+  // TOC
+  var tl=document.getElementById('tocList');
+  if(tl)tl.innerHTML=myBook.pages.map(function(pg,i){
+    return '<div class="toc-item'+(i===myPg?' cur '+(isEn?'en':'zh'):'')+'\" onclick=\"curPg='+i+';renderPg();toggleToc()\">'+(i+1)+'. '+(pg.cap||'p'+(i+1))+'</div>';
+  }).join('');
+
+  // Hover pinyin
+  if(CFG.pinyinMode==='hover'){
+    document.querySelectorAll('.char-block').forEach(function(el){
+      el.addEventListener('mouseenter',function(){var py=el.querySelector('.py');if(py)py.style.opacity='1';});
+      el.addEventListener('mouseleave',function(){var py=el.querySelector('.py');if(py)py.style.opacity='0';});
+    });
+  }
+
+  // 图片加载：渐变占位 → generateImage（并行竞速API+兜底Pollinations）→ 替换
+  if(!IMG_CACHE[ck]){
+    (function(){
+      var imgPrompt = buildImgPrompt(myBook.theme, p.t, myBook.lang, myPg);
+      var imgPromptZh = buildImgPromptZh(myBook.theme, p.t, myPg, myBook.lang);
+      var grad = 'linear-gradient(135deg,'+bgColor+'33 0%,'+bgColor+'11 100%)';
+      var emoji = getThemeEmoji(myBook.theme);
+      var el = document.getElementById(illusId);
+      if(!el) return;
+      // 立即显示渐变占位
+      el.innerHTML = '<div style="position:absolute;inset:0;background:'+grad+';display:flex;align-items:center;justify-content:center">'
+        +'<span style="font-size:56px;opacity:.4">'+emoji+'</span></div>'
+        +'<button class="regen-btn" onclick="regenImg()">🔄</button>';
+      // 调用 generateImage（内部并行竞速），完成后替换
+      generateImage(imgPrompt, imgPromptZh, myBook.id, myPg).then(function(url){
+        if(curBook&&curBook.id===myBook.id&&curPg===myPg){
+          var container = document.getElementById(illusId);
+          if(container) container.innerHTML = '<img src="'+url+'" alt="'+(myBook.pages[myPg].cap||'')+'" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0"><button class="regen-btn" onclick="regenImg()">🔄</button>';
+        }
+      }).catch(function(){});
+    })();
+  }
+}
+
+async function regenImg(){
+  if(!curBook)return;
+  var p=curBook.pages[curPg],ck=curBook.id+'_'+curPg;
+  uncacheImg(ck);
+  var el=document.getElementById('illus_'+_rt);
+  if(el)el.innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.7);gap:8px;flex-direction:column"><div class="illus-spinner"></div><div style="font-size:12px;color:var(--muted)">🎨 重新生成...</div></div><button class="regen-btn" onclick="regenImg()">🔄</button>';
+  try{
+    var url=await generateImage(
+      buildImgPrompt(curBook.theme,p.t,curBook.lang,curPg),
+      buildImgPromptZh(curBook.theme,p.t,curPg,curBook.lang),
+      curBook.id,curPg);
+    var el2=document.getElementById('illus_'+_rt);
+    if(el2&&url)el2.innerHTML='<img src="'+url+'" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0"><button class="regen-btn" onclick="regenImg()">🔄 换图</button>';
+  }catch(e){showToast('图片生成失败: '+e.message);}
+}
+
+// ═══════════════════════════════════════════════════════════
+// 7. WORD TAP — POPUP
+// ═══════════════════════════════════════════════════════════
+function tapZH(c,ev){
+  ev&&ev.stopPropagation();
+  // 朗读这个字
+  speakWord(c,'zh-CN');
+  zhLearned.add(c); saveProgress();
+  var entry=ZH_DICT[c]||{};
+  var py=pyDisplay(entry.py||'');
+  var pop=document.getElementById('wPopup');
+  document.getElementById('wpChar').textContent=c;
+  document.getElementById('wpChar').className='bigchar zh';
+  document.getElementById('wpPy').textContent=py;
+  document.getElementById('wpPy').className='pylabel zh';
+  document.getElementById('wpMean').textContent=entry.en||'';
+  document.getElementById('wpMean').style.display=entry.en?'block':'none';
+  document.getElementById('wpTrans').textContent=entry.zh||'';
+  document.getElementById('wpTrans').style.display=entry.zh?'block':'none';
+  // 组词
+  var words=COMPOUNDS[c]||[];
+  var groupsHTML='';
+  if(words.length>0){
+    groupsHTML=words.map(function(w){
+      return '<span onclick="speakWord(\''+w+'\',\'zh-CN\');event.stopPropagation()">'+w+'</span>';
+    }).join('');
+  }
+  document.getElementById('wpGroups').innerHTML=groupsHTML;
+  // 按钮：读字 + 读词语（读第一个组词）
+  var btnHTML='<button class="wp-btn zh-play" onclick="speakWord(\''+c+'\',\'zh-CN\');event.stopPropagation()">🔊 读字</button>';
+  if(words.length>0){
+    btnHTML+='<button class="wp-btn zh-play" onclick="speakWord(\''+words[0]+'\',\'zh-CN\');event.stopPropagation()">📖 读词语</button>';
+  }
+  document.getElementById('wpActions').innerHTML=btnHTML;
+  positionPopup(pop,ev);
+  pop.style.display='block';
+}
+
+// ── 英文→中文连读辅助函数 ────────────────────────────────
+function speakEnThenZh(enWord, zhText){
+  speakEleven(enWord,'en-US',function(){
+    if(zhText) setTimeout(function(){ speakAzureZh(zhText,null,true); },250);
+  });
+}
+
+function tapEN(k,display,ev){
+  ev&&ev.stopPropagation();
+  var entry=EN_DICT[k]||{};
+  var zhTrans=entry.zh_def||'';
+  var zhClean=zhTrans.replace(/[（(].*/,'').replace(/,.*/,'').trim();
+
+  // 读英文 → 自动读中文翻译
+  speakEnThenZh(k, zhClean);
+
+  enLearned.add(k); saveProgress();
+  // 安全转义（防止单词中的 ' 破坏内联 JS）
+  var kSafe=k.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  var zhSafe=(zhClean||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+
+  var pop=document.getElementById('wPopup');
+  document.getElementById('wpChar').textContent=display||k;
+  document.getElementById('wpChar').className='bigchar en';
+  document.getElementById('wpPy').textContent=entry.ipa?'/'+entry.ipa+'/':'/'+k+'/';
+  document.getElementById('wpPy').className='pylabel en';
+  document.getElementById('wpMean').textContent=entry.en_def||'';
+  document.getElementById('wpMean').style.display=entry.en_def?'block':'none';
+  document.getElementById('wpTrans').textContent=zhTrans?'中文：'+zhTrans:'';
+  document.getElementById('wpTrans').style.display=zhTrans?'block':'none';
+  document.getElementById('wpGroups').innerHTML='';
+  document.getElementById('wpActions').innerHTML=
+    '<button class="wp-btn play" onclick="event.stopPropagation();speakEnThenZh(\''+kSafe+'\',\''+zhSafe+'\')">🔊 发音+译</button>'
+    +(zhTrans?'<button class="wp-btn zh-play" onclick="event.stopPropagation();speakAzureZh(\''+zhSafe+'\',null,true)">🔊 中文</button>':'');
+  positionPopup(pop,ev);
+  pop.style.display='block';
+}
+
+function positionPopup(pop,ev){
+  pop.style.display='block';
+  var x=0,y=0;
+  if(ev){x=ev.clientX||(ev.touches&&ev.touches[0]?ev.touches[0].clientX:window.innerWidth/2);
+         y=ev.clientY||(ev.touches&&ev.touches[0]?ev.touches[0].clientY:window.innerHeight/2);}
+  else{x=window.innerWidth/2;y=window.innerHeight/2;}
+  var pw=Math.min(280,window.innerWidth-20);
+  pop.style.minWidth=pw+'px';
+  var px=Math.max(10,Math.min(x-pw/2,window.innerWidth-pw-10));
+  var py2=Math.max(10,Math.min(y-180,window.innerHeight-230));
+  pop.style.left=px+'px'; pop.style.top=py2+'px';
+}
+
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.char-block')&&!e.target.closest('.eword')&&!e.target.closest('#wPopup'))
+    document.getElementById('wPopup').style.display='none';
+});
+
+// ═══════════════════════════════════════════════════════════
+// 8. READER CONTROLS
+// ═══════════════════════════════════════════════════════════
+function openBook(b){curBook=b;curPg=0;stopTts();showView('reader');renderPg();}
+function openBookById(id){var b=BOOKS.find(function(x){return x.id===id});if(b)openBook(b);}
+
+function changePg(d){
+  if(!curBook)return;
+  var np=curPg+d;
+  if(np<0||np>=curBook.pages.length)return;
+  curPg=np;stopTts();renderPg();
+}
+
+function readAll(){
+  if(!curBook)return;
+  if(isReading){stopTts();return;}
+  var p=curBook.pages[curPg],isEn=curBook.lang==='en';
+  document.getElementById('readLabel').textContent='⏹';
+  speak(p.t,isEn?'en-US':'zh-CN', null);
+}
+
+// 英文朗读 + 自动读中文翻译
+var _transCache={};
+async function readWithTrans(){
+  if(!curBook||curBook.lang!=='en')return;
+  if(isReading){stopTts();return;}
+  var p=curBook.pages[curPg];
+  document.getElementById('btnReadTrans').textContent='⏳';
+  // Get translation from cache or DeepSeek
+  var cacheK='trans_'+p.t;
+  var trans=_transCache[cacheK];
+  if(!trans){
+    try{
+      var _dsBase=(CFG.dsBase||'https://api.deepseek.com').replace(/\/+$/,'');
+      var r=await fetch(_dsBase+'/v1/chat/completions',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+(CFG.dsKey||'')},
+        body:JSON.stringify({model:CFG.dsModel||'deepseek-chat',max_tokens:100,messages:[{role:'user',content:'把这句儿童英文绘本翻译成简单中文，只输出中文翻译，不加任何解释：'+p.t}]})
+      });
+      var d=await r.json();
+      trans=(d.choices?.[0]?.message?.content||'').trim();
+      if(trans)_transCache[cacheK]=trans;
+    }catch(e){trans='';}
+  }
+  document.getElementById('btnReadTrans').textContent='🔊+译';
+  // Read EN first, then CN translation with a pause
+  speak(p.t, 'en-US', trans ? function(){
+    // Show translation toast
+    showToast('📖 '+trans);
+    // Wait 800ms then read Chinese
+    setTimeout(function(){
+      speak(trans, 'zh-CN', null);
+    }, 800);
+  } : null);
+}
+
+function toggleToc(){
+  tocOpen=!tocOpen;
+  document.getElementById('tocPanel').classList.toggle('open',tocOpen);
+  document.getElementById('tocBackdrop').classList.toggle('open',tocOpen);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 9. STORY GENERATION
+// ═══════════════════════════════════════════════════════════
+var _selTheme='';
+var _genLang='zh';
+var _useCustomTheme=false;
+
+const THEME_GROUPS_ZH = [
+  {label:'🌿 自然探索', items:['森林冒险','海底世界','太空旅行','沙漠探险','雪山奇遇','热带雨林','北极冰原']},
+  {label:'🔬 科普知识', items:['恐龙时代','宇宙科学','动物世界','植物生长','天气变化','身体奥秘','昆虫世界']},
+  {label:'🏙️ 生活成长', items:['上学第一天','快乐农场','城市探险','美食之旅','医院不可怕','超市购物','旅行日记']},
+  {label:'💝 情感品格', items:['勇敢的心','分享快乐','诚实守信','善良宝贝','情绪管理','好朋友']},
+  {label:'🪄 幻想创意', items:['魔法学院','童话王国','机器人朋友','时间旅行','梦境冒险','音乐魔法']},
+  {label:'🎊 节日文化', items:['春节故事','中秋赏月','端午节的龙','圣诞奇迹','万圣节','生日快乐']},
+];
+const THEME_GROUPS_EN = [
+  {label:'🌿 Nature', items:['Forest Adventure','Ocean World','Space Travel','Desert Quest','Snowy Mountain','Rainforest']},
+  {label:'🔬 Science', items:['Dinosaur Age','Astronomy','Animal World','Plants','Weather','Human Body']},
+  {label:'🏙️ Life Skills', items:['First Day of School','Happy Farm','City Life','Food Journey','Brave at Hospital','Market Day']},
+  {label:'💝 Character', items:['Being Brave','Sharing is Caring','Honesty','Kindness','Feelings','Friendship']},
+  {label:'🪄 Fantasy', items:['Magic School','Fairy Tale','Robot Friend','Time Travel','Dream Land','Musical Magic']},
+  {label:'🎊 Holidays', items:['Spring Festival','Christmas Magic','Halloween Fun','Birthday Party']},
+];
+const THEME_EMOJI_MAP={'森林冒险':'🌳','海底世界':'🌊','太空旅行':'🚀','恐龙时代':'🦕','魔法学院':'🪄','农场':'🐄','沙漠':'🏜️','雪山':'🏔️','春节':'🏮','中秋':'🥮','圣诞':'🎄','Forest':'🌳','Ocean':'🌊','Space':'🚀','Dinosaur':'🦕','Magic':'🪄'};
+const THEME_COLOR_MAP={'森林冒险':'#388E3C','海底世界':'#0288D1','太空旅行':'#311B92','恐龙时代':'#4E342E','魔法学院':'#7B1FA2'};
+
+function getThemeEmoji(t){
+  for(var k in THEME_EMOJI_MAP)if(t&&t.includes(k))return THEME_EMOJI_MAP[k];return '📖';
+}
+function getThemeColor(t){
+  for(var k in THEME_COLOR_MAP)if(t&&t.includes(k))return THEME_COLOR_MAP[k];return '#388E3C';
+}
+
+function setGenLang(lang){
+  _genLang=lang;_selTheme='';
+  document.getElementById('gltZh').className='gen-ltab zh'+(lang==='zh'?' on':'');
+  document.getElementById('gltEn').className='gen-ltab en'+(lang==='en'?' on':'');
+  document.getElementById('btnGen').className='btn-gen '+(lang==='zh'?'zh':'en');
+  document.getElementById('btnGen').textContent=lang==='zh'?'🎨 生成故事':'🎨 Generate Story';
+  document.getElementById('genHero').value=lang==='zh'?'小桃桃':'Lily';
+  document.getElementById('genHero').placeholder=lang==='zh'?'例如：小兔子':'e.g. Lily, Max';
+  document.getElementById('lbl-hero').textContent=lang==='zh'?'主角':'Hero';
+  document.getElementById('lbl-pages').textContent=lang==='zh'?'页数':'Pages';
+  document.getElementById('lbl-extra').textContent=lang==='zh'?'要求':'Notes';
+  document.getElementById('genExtra').placeholder=lang==='zh'?'例如：要有科普知识，主角要勇敢...':'e.g. educational, with moral lesson...';
+  document.getElementById('customThemeText').placeholder=lang==='zh'
+    ?'输入你想要的故事主题或者故事内容...\n例如：小明去动物园看熊猫，途中遇到了下雨...'
+    :'Enter your story theme or content idea...\nExample: Lily visits a dinosaur museum and discovers a hidden egg...';
+  renderThemeGroups();
+}
+
+function renderThemeGroups(){
+  var groups=_genLang==='zh'?THEME_GROUPS_ZH:THEME_GROUPS_EN;
+  var container=document.getElementById('themeGroups'); container.innerHTML='';
+  groups.forEach(function(g){
+    var div=document.createElement('div');
+    div.innerHTML='<div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">'+g.label+'</div>';
+    var row=document.createElement('div'); row.style.cssText='display:flex;flex-wrap:wrap;gap:5px';
+    g.items.forEach(function(item){
+      var btn=document.createElement('button');
+      btn.className='theme-chip'+(_selTheme===item?' sel '+_genLang:'');
+      btn.textContent=item; btn.dataset.theme=item;
+      btn.onclick=function(){
+        _selTheme=item;
+        document.querySelectorAll('.theme-chip').forEach(function(b){b.className='theme-chip';});
+        btn.className='theme-chip sel '+_genLang;
+        // hide custom box if a preset was chosen
+        if(_useCustomTheme){toggleCustomTheme();}
+      };
+      row.appendChild(btn);
+    });
+    div.appendChild(row);
+    container.appendChild(div);
+  });
+}
+
+function toggleCustomTheme(){
+  _useCustomTheme=!_useCustomTheme;
+  document.getElementById('customThemeBox').classList.toggle('on',_useCustomTheme);
+  if(_useCustomTheme){
+    // deselect preset chips
+    _selTheme='';
+    document.querySelectorAll('.theme-chip').forEach(function(b){b.className='theme-chip';});
+    document.getElementById('customThemeText').focus();
+  }
+}
+
+async function genStory(){
+  var isEn=_genLang==='en';
+  var hero=document.getElementById('genHero').value.trim()||(isEn?'Lily':'小桃桃');
+  var np=parseInt(document.getElementById('genPages').value)||6;
+  var extra=document.getElementById('genExtra').value.trim();
+  var customContent=document.getElementById('customThemeText').value.trim();
+  var themeName=_useCustomTheme&&customContent ? (isEn?'Custom Story':'自定义故事') : _selTheme||( isEn?'Forest Adventure':'森林冒险');
+
+  var LD_STEPS=isEn
+    ?[{icon:'📝',label:'Sending story request...'},{icon:'✍️',label:'AI writing your story...'},{icon:'🎨',label:'Generating illustrations...'},{icon:'✅',label:'Done!'}]
+    :[{icon:'📝',label:'发送故事请求中...'},{icon:'✍️',label:'AI创作故事中...'},{icon:'🎨',label:'生成插图中...'},{icon:'✅',label:'完成！'}];
+
+  var ldEl=document.getElementById('ldPanel'); ldEl.style.display='flex';
+  document.getElementById('btnGen').disabled=true;
+  var setStep=function(i){
+    document.getElementById('ldSteps').innerHTML=LD_STEPS.map(function(s,si){
+      return '<div class="ld-step'+(si===i?' active':si<i?' done':'')+'"><span>'+s.icon+'</span><span>'+(si<i?'✅ ':'')+s.label+'</span></div>';
+    }).join('');
+    document.getElementById('ldFill').style.width=((i+1)/LD_STEPS.length*100)+'%';
+    document.getElementById('ldTxt').textContent=LD_STEPS[i].label;
+  };
+
+  setStep(0);
+
+  var prompt;
+  if(_useCustomTheme&&customContent){
+    // Custom content mode: use the user's description as story basis
+    prompt=isEn
+      ?'Create a children\'s picture book (ages 3-6) based on this idea: "'+customContent+'". Hero name: "'+hero+'". Exactly '+np+' pages, each page 1-2 simple English sentences.'+(extra?' Additional requirements: '+extra:'')
+       +' Output ONLY a JSON array with no extra text: [{"t":"page text","cap":"caption"},...]'
+      :'基于以下故事内容创作一个儿童绘本（3-6岁）：「'+customContent+'」主人公：「'+hero+'」。恰好'+np+'页，每页1-2句简单中文，适合3-6岁。'+(extra?'额外要求：'+extra:'')
+       +'只输出JSON数组，不要任何其他内容：[{"t":"页面文字","cap":"插图描述"},...]';
+  }else{
+    prompt=isEn
+      ?'Write a children\'s picture book. Theme: "'+themeName+'". Hero: "'+hero+'". Exactly '+np+' pages, each 1-2 simple sentences, ages 3-6.'+(extra?' Notes: '+extra:'')
+       +' Return ONLY JSON array: [{"t":"text","cap":"caption"},...]'
+      :'写一个儿童绘本故事。主题：「'+themeName+'」，主人公：「'+hero+'」，共'+np+'页，每页1-2句简单中文，3-6岁适读。'+(extra?'要求：'+extra:'')
+       +'只输出JSON数组，不要任何其他内容：[{"t":"文字","cap":"插图描述"},...]';
+  }
+
+  try{
+    setStep(1);
+    var dsBase=(CFG.dsBase||'https://api.deepseek.com').replace(/\/+$/,'');
+    var resp=await fetch(dsBase+'/v1/chat/completions',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+(CFG.dsKey||'')
+      },
+      body:JSON.stringify({
+        model: CFG.dsModel||'deepseek-chat',
+        max_tokens:4096,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    if(!resp.ok)throw new Error('故事生成失败 '+resp.status);
+    var data=await resp.json();
+    if(data.error)throw new Error(data.error.message||data.error);
+    var raw=((data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'').replace(/```json|```/g,'').trim();
+    var match=raw.match(/\[[\s\S]*\]/);
+    if(!match)throw new Error('返回格式不正确');
+    var pages=JSON.parse(match[0]);
+    if(!Array.isArray(pages)||!pages.length)throw new Error('故事内容为空');
+
+    var bookTitle=_useCustomTheme&&customContent
+      ?(isEn?hero+"'s Story":hero+'的故事')
+      :(isEn?hero+"'s "+themeName+' Adventure':hero+'的'+themeName);
+    var newBook={id:Date.now(),title:bookTitle,theme:themeName,lang:_genLang,badge:'new',pages:pages};
+
+    setStep(2);
+    BOOKS.unshift(newBook);
+    localStorage.setItem('lx_books4',JSON.stringify(BOOKS));
+    ldEl.style.display='none';
+    document.getElementById('btnGen').disabled=false;
+    refreshLib();
+    openBook(newBook);
+  }catch(e){
+    ldEl.style.display='none';
+    document.getElementById('btnGen').disabled=false;
+    showToast('生成失败: '+e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 10. LIBRARY
+// ═══════════════════════════════════════════════════════════
+var libFilter='all';
+
+function setLibFilter(f){
+  libFilter=f;
+  var vals=['all','zh','en'];
+  document.querySelectorAll('#libFilter button').forEach(function(b,i){
+    b.className=(vals[i]===f?'on '+vals[i]:vals[i]);
+  });
+  refreshLib();
+}
+
+function refreshLib(){
+  var grid=document.getElementById('libGrid');
+  var books=BOOKS.filter(function(b){return libFilter==='all'||b.lang===libFilter;});
+  if(!books.length){
+    grid.innerHTML='<p style="text-align:center;color:var(--muted);padding:40px">'+(libFilter==='zh'?'还没有中文绘本，快去创作吧！':libFilter==='en'?'No English books yet. Create one!':'还没有绘本，快去创作吧！')+'</p>';return;
+  }
+  grid.innerHTML=books.map(function(b){
+    var emoji=getThemeEmoji(b.theme);
+    var firstImg=IMG_CACHE[b.id+'_0'];
+    var imgHTML=firstImg
+      ?'<img src="'+firstImg+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span style="position:relative;font-size:28px;text-shadow:0 2px 8px rgba(0,0,0,.3)">'+emoji+'</span>'
+      :'<span style="font-size:48px">'+emoji+'</span>';
+    var badge=b.badge==='new'?'<span class="badge badge-new">NEW</span>'
+      :(b.lang==='zh'?'<span class="badge badge-zh">中</span>':'<span class="badge badge-en">EN</span>');
+    return '<div class="lib-card" onclick="openBookById('+b.id+')">'
+      +'<div class="lib-card-img" style="position:relative">'+imgHTML+'</div>'
+      +'<div class="lib-card-info"><div class="lib-card-title '+b.lang+'">'+escapeHTML(b.title)+badge+'</div>'
+      +'<div class="lib-card-meta">'+b.pages.length+(b.lang==='zh'?'页':'p')+' · '+b.theme+'</div></div></div>';
+  }).join('');
+}
+
+function escapeHTML(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ═══════════════════════════════════════════════════════════
+// 11. PROGRESS
+// ═══════════════════════════════════════════════════════════
+function updateProgress(){
+  var nz=zhLearned.size, ne=enLearned.size;
+  document.getElementById('fillZh').style.width=(nz/50)+'%';
+  document.getElementById('fillEn').style.width=(ne/50)+'%';
+  document.getElementById('numZh').textContent=nz+'/5000';
+  document.getElementById('numEn').textContent=ne+'/5000';
+}
+
+function saveProgress(){
+  localStorage.setItem('lx_zh_learned',JSON.stringify([...zhLearned]));
+  localStorage.setItem('lx_en_learned',JSON.stringify([...enLearned]));
+  updateProgress();
+}
+
+// ═══════════════════════════════════════════════════════════
+// 12. CONFIG UI
+// ═══════════════════════════════════════════════════════════
+function syncCfgUI(){
+
+  document.getElementById('cfgDsKey').value=CFG.dsKey||'';
+  document.getElementById('cfgDsModel').value=CFG.dsModel||'deepseek-chat';
+  document.getElementById('cfgDsBase').value=CFG.dsBase||'https://api.deepseek.com';
+  if(document.getElementById('cfgAzureKey'))document.getElementById('cfgAzureKey').value=CFG.azureKey||'';
+  if(document.getElementById('cfgAzureRegion'))document.getElementById('cfgAzureRegion').value=CFG.azureRegion||'eastasia';
+  if(document.getElementById('cfgElevenKey'))document.getElementById('cfgElevenKey').value=CFG.elevenKey||'';
+  if(document.getElementById('cfgElevenVoice'))document.getElementById('cfgElevenVoice').value=CFG.elevenVoice||'XrExE9yKIg1WjnnlVkGX';
+  if(document.getElementById('cfgDoubaoKey'))document.getElementById('cfgDoubaoKey').value=CFG.doubaoKey||'';
+  if(document.getElementById('cfgDoubaoModel'))document.getElementById('cfgDoubaoModel').value=CFG.doubaoModel||'doubao-seedream-5-0-260128';
+  document.getElementById('cfgRate').value=CFG.ttsRate||0;
+  document.getElementById('rateVal').textContent=(CFG.ttsRate||0)+'%';
+  document.getElementById('cfgVolume').value=CFG.ttsVolume||100;
+  document.getElementById('volVal').textContent=(CFG.ttsVolume||100)+'%';
+  document.getElementById('cfgAutoTrans').checked=CFG.autoTrans!==false;
+  document.getElementById('cfgImgKey').value=CFG.imgKey||'';
+  document.getElementById('cfgImgModel').value=CFG.imgModel||'Tongyi-MAI/Z-Image-Turbo';
+  document.getElementById('cfgImgSize').value=CFG.imgSize||'768x576';
+  if(document.getElementById('cfgImgStyle'))document.getElementById('cfgImgStyle').value=CFG.imgStyle||'watercolor';
+  document.getElementById('cfgPinyin').value=CFG.pinyinMode||'all';
+  document.getElementById('cfgFontSize').value=CFG.fontSize||28;
+}
+
+function saveCfg(){
+  CFG.dsKey=document.getElementById('cfgDsKey').value.trim();
+  CFG.dsModel=document.getElementById('cfgDsModel').value.trim();
+  CFG.dsBase=document.getElementById('cfgDsBase').value.trim()||'https://api.deepseek.com';
+  if(document.getElementById('cfgAzureKey'))CFG.azureKey=document.getElementById('cfgAzureKey').value.trim();
+  if(document.getElementById('cfgAzureRegion'))CFG.azureRegion=document.getElementById('cfgAzureRegion').value;
+  if(document.getElementById('cfgElevenKey'))CFG.elevenKey=document.getElementById('cfgElevenKey').value.trim();
+  if(document.getElementById('cfgElevenVoice'))CFG.elevenVoice=document.getElementById('cfgElevenVoice').value;
+  if(document.getElementById('cfgDoubaoKey'))CFG.doubaoKey=document.getElementById('cfgDoubaoKey').value.trim();
+  if(document.getElementById('cfgDoubaoModel'))CFG.doubaoModel=document.getElementById('cfgDoubaoModel').value;
+  CFG.ttsRate=parseInt(document.getElementById('cfgRate').value);
+  CFG.ttsVolume=parseInt(document.getElementById('cfgVolume').value);
+  CFG.autoTrans=document.getElementById('cfgAutoTrans').checked;
+  CFG.imgKey=document.getElementById('cfgImgKey').value.trim();
+  CFG.imgModel=document.getElementById('cfgImgModel').value.trim();
+  CFG.imgSize=document.getElementById('cfgImgSize').value;
+  if(document.getElementById('cfgImgStyle'))CFG.imgStyle=document.getElementById('cfgImgStyle').value;
+  CFG.pinyinMode=document.getElementById('cfgPinyin').value;
+  CFG.fontSize=parseInt(document.getElementById('cfgFontSize').value);
+  localStorage.setItem('lx_cfg4',JSON.stringify(CFG));
+  showToast('✅ 设置已保存');
+}
+
+function toggleVis(id){var i=document.getElementById(id);if(i)i.type=i.type==='password'?'text':'password';}
+
+
+// ═══════════════════════════════════════════════════════════
+// 13. VIEWS
+// ═══════════════════════════════════════════════════════════
+function showView(v){
+  document.getElementById('vLib').style.display=v==='library'?'block':'none';
+  document.getElementById('vRdr').style.display=v==='reader'?'block':'none';
+  document.getElementById('vGen').style.display=v==='generator'?'block':'none';
+  document.getElementById('vCfg').style.display=v==='config'?'block':'none';
+  if(v==='library')refreshLib();
+  if(v==='config'){syncCfgUI();}
+  if(v==='generator')renderThemeGroups();
+}
+
+// ═══════════════════════════════════════════════════════════
+// 14. HELPERS
+// ═══════════════════════════════════════════════════════════
+function showToast(msg){
+  var t=document.querySelector('.toast');if(t)t.remove();
+  var d=document.createElement('div');d.className='toast';d.textContent=msg;
+  document.body.appendChild(d);
+  setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .4s';setTimeout(function(){d.remove();},400);},2500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 15. INIT
+// ═══════════════════════════════════════════════════════════
+function init(){
+  updateProgress();
+  refreshLib();
+  showView('library');
+  setGenLang('zh');
+  // 预加载语音列表（iOS需要）
+  if('speechSynthesis' in window){
+    window.speechSynthesis.getVoices();
+    // iOS voices加载是异步的
+    if(window.speechSynthesis.onvoiceschanged !== undefined){
+      window.speechSynthesis.onvoiceschanged = function(){
+        window.speechSynthesis.getVoices();
+      };
+    }
+  }
+}
+init();
+</script>
+</body>
+</html>
